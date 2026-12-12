@@ -1,0 +1,225 @@
+{
+  "_aviso": "Vagas FICTÍCIAS (TESTE), escritas à mão para medir a nota de compatibilidade. Nenhuma é real. 'esperado': principal = nota >= 55 e sem bloqueio; secundaria = bloqueada ou abaixo de 55.",
+  "vagas": [
+    {
+      "id": "estagio-backend-python-barueri",
+      "title": "Estágio em Desenvolvimento Backend",
+      "company": "Empresa Teste A",
+      "location": "Barueri - SP",
+      "description": "Sobre a vaga\nTime de produto.\nResponsabilidades\nDesenvolver APIs em Python.\nCorrigir bugs e escrever testes.\nRequisitos\nPython, SQL e Git.\nEstar cursando ensino superior em TI.\nDiferenciais\nFastAPI, Docker.\nModelo híbrido. Bolsa-auxílio de R$ 1.800.",
+      "esperado": "principal",
+      "min": 75
+    },
+    {
+      "id": "python-junior-remoto",
+      "title": "Desenvolvedor Python Júnior",
+      "company": "Empresa Teste B",
+      "location": "Remoto",
+      "description": "Responsabilidades\nConstruir serviços backend e integrações com APIs de parceiros.\nRequisitos\nPython, FastAPI e PostgreSQL.\nAté 1 ano de experiência.\nDiferenciais\nDocker, AWS.\nContratação CLT, 100% remoto.",
+      "esperado": "principal",
+      "min": 70
+    },
+    {
+      "id": "qa-junior-remoto",
+      "title": "Analista de QA Júnior",
+      "company": "Empresa Teste C",
+      "location": "Remoto",
+      "description": "Responsabilidades\nCriar casos de teste, executar testes manuais e automatizados e reportar bugs.\nRequisitos\nPython, Selenium e SQL.\nDiferenciais\nCypress, Postman.\nCLT. Trabalho remoto.",
+      "esperado": "principal"
+    },
+    {
+      "id": "estagio-rpa-sp",
+      "title": "Estágio em RPA",
+      "company": "Empresa Teste D",
+      "location": "São Paulo - SP",
+      "description": "Atividades\nDesenvolver robôs de automação de processos com UiPath e Python.\nRequisitos\nPython e SQL.\nCursando Engenharia, Sistemas de Informação ou similares.\nDiferenciais\nUiPath.\nPresencial.",
+      "esperado": "principal"
+    },
+    {
+      "id": "estagio-frontend-osasco",
+      "title": "Estágio Frontend",
+      "company": "Empresa Teste E",
+      "location": "Osasco - SP",
+      "description": "Responsabilidades\nDesenvolver interfaces web e componentes de layout.\nRequisitos\nReact, TypeScript, HTML e CSS.\nCursando ensino superior.\nHíbrido.",
+      "esperado": "principal"
+    },
+    {
+      "id": "fullstack-junior-sp",
+      "title": "Desenvolvedor Full Stack Júnior",
+      "company": "Empresa Teste F",
+      "location": "São Paulo - SP",
+      "description": "Responsabilidades\nDesenvolver funcionalidades de ponta a ponta no backend e no frontend.\nRequisitos\nNode.js, React e PostgreSQL.\n1 ano de experiência.\nModelo híbrido. CLT.",
+      "esperado": "principal"
+    },
+    {
+      "id": "suporte-junior-com-python",
+      "title": "Analista de Suporte Júnior",
+      "company": "Empresa Teste G",
+      "location": "Barueri - SP",
+      "description": "Responsabilidades\nSuporte técnico N1 e N2, atendimento de chamados, help desk e instalação de equipamentos.\nRequisitos\nWindows, redes.\nDiferenciais\nScripts em Python.\nPresencial. CLT.",
+      "esperado": "secundaria"
+    },
+    {
+      "id": "infra-junior-com-python",
+      "title": "Analista de Infraestrutura Jr",
+      "company": "Empresa Teste H",
+      "location": "São Paulo - SP",
+      "description": "Responsabilidades\nAdministração de servidores Windows Server, active directory, backup, firewall e redes.\nAutomatizar rotinas com scripts.\nRequisitos\nPython, Linux.\nPresencial. CLT.",
+      "esperado": "secundaria"
+    },
+    {
+      "id": "java-pleno",
+      "title": "Desenvolvedor Java Pleno",
+      "company": "Empresa Teste I",
+      "location": "São Paulo - SP",
+      "description": "Responsabilidades\nDesenvolver microsserviços.\nRequisitos\nJava, Spring Boot, Kubernetes.\n4 anos de experiência.\nHíbrido. CLT.",
+      "esperado": "secundaria",
+      "bloqueada": true
+    },
+    {
+      "id": "backend-senior",
+      "title": "Engenheiro de Software Backend Sênior",
+      "company": "Empresa Teste J",
+      "location": "Remoto",
+      "description": "Responsabilidades\nLiderar o desenho de APIs em Python.\nRequisitos\nPython, Django, AWS.\n6 anos de experiência.\nRemoto. CLT.",
+      "esperado": "secundaria",
+      "bloqueada": true
+    },
+    {
+      "id": "remoto-exterior",
+      "title": "Junior Backend Engineer",
+      "company": "Empresa Teste K",
+      "location": "Remote",
+      "description": "What you'll do\nBuild APIs in Python.\nRequirements\nPython, PostgreSQL.\nYou must be located in the US to apply. This is a remote position for candidates based in the US.",
+      "esperado": "secundaria",
+      "bloqueada": true
+    },
+    {
+      "id": "presencial-curitiba",
+      "title": "Desenvolvedor Backend Júnior",
+      "company": "Empresa Teste L",
+      "location": "Curitiba - PR",
+      "description": "Responsabilidades\nDesenvolver APIs em Python.\nRequisitos\nPython e SQL.\nPresencial em Curitiba. CLT.",
+      "esperado": "secundaria",
+      "bloqueada": true
+    },
+    {
+      "id": "pj-junior",
+      "title": "Desenvolvedor Python Júnior",
+      "company": "Empresa Teste M",
+      "location": "Remoto",
+      "description": "Responsabilidades\nDesenvolver integrações.\nRequisitos\nPython, SQL.\nContratação PJ. Remoto.",
+      "esperado": "secundaria",
+      "bloqueada": true
+    },
+    {
+      "id": "frontend-junior",
+      "title": "Desenvolvedor Frontend Júnior",
+      "company": "Empresa Teste N",
+      "location": "São Paulo - SP",
+      "description": "Responsabilidades\nDesenvolver interfaces web, layouts e componentes visuais com foco em UI/UX.\nRequisitos\nReact, TypeScript, CSS e Figma.\nHíbrido. CLT.",
+      "esperado": "secundaria"
+    },
+    {
+      "id": "vendedor-interno",
+      "title": "Vendedor Interno",
+      "company": "Empresa Teste O",
+      "location": "Barueri - SP",
+      "description": "Responsabilidades\nAtender clientes por telefone e e-mail, negociar propostas e bater metas de vendas.\nRequisitos\nEnsino médio completo.\nPresencial. CLT.",
+      "esperado": "secundaria"
+    },
+    {
+      "id": "estagio-devops",
+      "title": "Estágio em DevOps",
+      "company": "Empresa Teste P",
+      "location": "São Paulo - SP",
+      "description": "Responsabilidades\nManter pipelines de deploy, observabilidade e infraestrutura como código com Terraform e Kubernetes.\nRequisitos\nLinux, Docker.\nCursando ensino superior.\nHíbrido.",
+      "esperado": "secundaria"
+    },
+    {
+      "id": "comercial-com-testes-sp",
+      "title": "Client Services – Commercial & Customer Service",
+      "company": "Empresa Teste Q",
+      "location": "São Paulo, SP",
+      "description": "No seu dia a dia:\n• Atuar como ponto focal no relacionamento com clientes;\n• Prospecção e apresentações comerciais;\n• Apoio ao time de desenvolvimento com testes e gerenciamento das demandas;\n• Automação de relatórios em Excel.\nRequisitos\nPython será um diferencial.",
+      "esperado": "secundaria",
+      "_nota": "Calibração com vaga real (07/12/2026): título comercial com 'testes'/'automação' na descrição não é QA/RPA."
+    },
+    {
+      "id": "lideranca-comercial-sp",
+      "title": "Liderança Comercial - Mídia",
+      "company": "Empresa Teste R",
+      "location": "São Paulo",
+      "description": "Sobre a área\nBuscamos uma pessoa para liderar a operação comercial e a automação do funil de vendas.\nRequisitos\nExperiência com gestão de times comerciais.",
+      "esperado": "secundaria",
+      "bloqueada": true
+    },
+    {
+      "id": "supervisor-atendimento-sp",
+      "title": "Supervisor de Atendimento ao Cliente",
+      "company": "Empresa Teste S",
+      "location": "São Paulo - SP",
+      "description": "Responsabilidades\nLiderar equipe de atendimento, acompanhar métricas e automações do atendimento.\nRequisitos\nVivência em liderança de equipes.",
+      "esperado": "secundaria",
+      "bloqueada": true
+    },
+    {
+      "id": "estagio-conteudo-sp",
+      "title": "Estágio em Conteúdo",
+      "company": "Empresa Teste T",
+      "location": "São Paulo",
+      "description": "Responsabilidades\nProduzir textos para redes sociais e newsletters; apoiar automações de publicação.\nRequisitos\nCursando Jornalismo, Publicidade ou Letras.",
+      "esperado": "secundaria"
+    },
+    {
+      "id": "master-backend-remoto",
+      "title": "Master Backend Developer (Kotlin/Java), Brazil",
+      "company": "Empresa Teste U",
+      "location": "Brazil · Remoto",
+      "description": "Responsabilidades\nLiderar o desenho de microsserviços e APIs REST em Kotlin e Java.\nRequisitos\nExperiência sólida com Spring, Kafka e AWS.",
+      "esperado": "secundaria",
+      "bloqueada": true
+    },
+    {
+      "id": "estagio-generico-com-dev",
+      "title": "Estágio - Tecnologia",
+      "company": "Empresa Teste V",
+      "location": "Osasco - SP",
+      "description": "Responsabilidades\nApoiar o desenvolvimento de APIs REST em Python e escrever testes automatizados.\nRequisitos\nCursando Ciência da Computação. Python, SQL e Git.",
+      "esperado": "principal"
+    },
+    {
+      "id": "gerente-poucos-anos",
+      "title": "Software Engineering Manager I",
+      "company": "Empresa Teste W",
+      "location": "Remoto",
+      "description": "Responsabilidades\nLiderar um time de desenvolvimento de APIs em Python.\nRequisitos\nExperiência, pelo menos 2 anos, em gestão de pessoas.\nPython, SQL.",
+      "esperado": "secundaria",
+      "bloqueada": true
+    },
+    {
+      "id": "estagio-informatica-dev-vitrine",
+      "title": "Estágio em Informática (cód. 9000001)",
+      "company": "Empresa Teste X",
+      "location": "Barueri, SP",
+      "description": "Ramo da empresa: Consultoria em tecnologia da informação (TESTE)\n\nAtividades:\n- Auxiliar no desenvolvimento de aplicações\n- Auxiliar no desenvolvimento de banco de dados\n- Executar testes funcionais\n\nRequisitos:\n- Ensino superior, do 3º ao 8º semestre\n\nBolsa-auxílio: R$ 1.200,00 (mensal)",
+      "esperado": "principal"
+    },
+    {
+      "id": "estagio-informatica-suporte-vitrine",
+      "title": "Estágio técnico em Informática (cód. 9000002)",
+      "company": "Empresa Teste Y",
+      "location": "São Paulo, SP",
+      "description": "Ramo da empresa: Consultoria em tecnologia da informação (TESTE)\n\nAtividades:\n- Acessar sistemas internos\n- Aplicar testes em programas\n- Realizar diagnósticos de problemas de hardware/software\n- Acompanhar a instalação e configuração de softwares e sistemas operacionais\n\nRequisitos:\n- Ensino superior, do 3º ao 8º semestre\n\nBolsa-auxílio: R$ 1.200,00 (mensal)",
+      "esperado": "secundaria"
+    },
+    {
+      "id": "estagio-informatica-links-vitrine",
+      "title": "Estágio em Informática (cód. 9000003)",
+      "company": "Empresa Teste Z",
+      "location": "São Paulo, SP",
+      "description": "Ramo da empresa: Consultoria em tecnologia da informação (TESTE)\n\nAtividades:\n- Na instalação, atendimento e suporte para links internet\n- Na automação de processos internos\n\nRequisitos:\n- Ensino superior, do 3º ao 8º semestre\n\nBolsa-auxílio: R$ 1.200,00 (mensal)",
+      "esperado": "secundaria"
+    }
+  ]
+}

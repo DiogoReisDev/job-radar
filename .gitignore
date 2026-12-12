@@ -1,0 +1,55 @@
+# Segredos e dados pessoais — NUNCA versionar
+.env
+.env.*
+!.env.example
+!ui/.env.development
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+curriculo*.pdf
+curriculo*.docx
+cv*.pdf
+cv*.docx
+resume*.pdf
+resume*.docx
+data/
+backups/
+logs/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Node / UI
+node_modules/
+ui/dist/
+
+# Build
+build/
+dist/
+*.spec.bak
+installer/Output/
+
+# Editor / SO
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# Gerados no build
+*.spec
+*.tsbuildinfo
+
+# Dados FICTÍCIOS de teste (vagas rotuladas à mão) podem ser versionados.
+!engine/tests/data/
