@@ -192,3 +192,63 @@ def test_api_flow_and_no_content_in_logs(db, config, caplog):
         assert "Desenvolver APIs" not in caplog.text and "Empresa Fictícia" not in caplog.text
     finally:
         eng.shutdown(timeout=5)
+
+
+# Ctrl+A na página de BUSCA do LinkedIn: lista de vagas à esquerda (vem antes no texto) e a vaga aberta à direita.
+LINKEDIN_SEARCH_LIKE = """Pular para conteúdo principal
+Início
+Vagas
+Estágio Python em São Paulo, SP
+125 resultados
+Desenvolvedor Python Júnior TESTE A
+Empresa Lista Um TESTE
+São Paulo, SP (Híbrido)
+Promovida
+Analista de Dados Júnior TESTE B
+Empresa Lista Dois TESTE
+Osasco, SP (Presencial)
+Estágio em Automação RPA TESTE
+Empresa Lista Três TESTE
+Barueri, SP (Remoto)
+Estágio em Automação RPA TESTE
+Empresa Lista Três TESTE
+Barueri, SP · há 3 dias · 40 candidaturas
+Remoto · Estágio
+Competências: Python, Engenharia de software e mais 2
+Candidatura simplificada
+Salvar
+Sobre a vaga
+Estágio para automatizar processos com Python e UiPath.
+Responsabilidades:
+- Criar robôs de automação
+Requisitos:
+- Cursando Sistemas de Informação
+- Python
+Sobre a empresa
+Empresa fictícia.
+"""
+
+
+def test_search_page_copy_picks_the_open_job_not_the_list():
+    d = extract(LINKEDIN_SEARCH_LIKE)
+    assert d.title == "Estágio em Automação RPA TESTE"
+    assert d.company == "Empresa Lista Três TESTE"
+    assert d.location.startswith("Barueri, SP")
+    assert "Desenvolvedor Python Júnior TESTE A" not in d.description  # a lista da esquerda fica de fora
+    assert "Criar robôs de automação" in d.description
+
+
+def test_ignored_job_is_remembered_and_flagged_when_copied_again(setup):
+    cap, clip, db, _ = setup
+    cap.start()
+    clip.copy(GUPY_LIKE)
+    cap.poll_once()
+    assert cap.state()["preview"]["ignored"] is None
+    cap.ignore()
+    assert _count(db) == 0  # ignorar não cria vaga
+    clip.copy(GUPY_LIKE + "\n")  # a mesma vaga copiada de novo (outra busca, outro dia)
+    cap.poll_once()
+    assert cap.state()["preview"]["ignored"].startswith("Você já ignorou esta vaga em ")
+    clip.copy(LINKEDIN_LIKE)  # outra vaga: sem aviso
+    cap.poll_once()
+    assert cap.state()["preview"]["ignored"] is None

@@ -44,13 +44,13 @@ Tela **Outras plataformas**. O app **não faz nenhuma requisição** a essas pla
 | Plataforma | Formato | Conferido |
 |---|---|---|
 | Gupy | `portal.gupy.io/job-search/term=…&city=…&state=…` · remoto `&workplaceTypes[]=remote` | Sim (resultados filtrados por cidade e "Home Office") |
-| Indeed | `br.indeed.com/jobs?q=…&l=Cidade, UF&fromage=7` · remoto `l=Remoto` | Sim |
+| Indeed | `br.indeed.com/jobs?q=…&l=Cidade, UF&fromage=7&radius=50` · remoto `l=Remoto` | Sim (`radius=50` conferido em 12/12/2026: o filtro "Distância" aparece ativo) |
 | Vagas.com | `vagas.com.br/vagas-de-{termo}-em-{cidade}` · `-home-office` | Sim |
 | Catho | `catho.com.br/vagas/{termo}/{cidade}-{uf}/` · `/home-office/` | Sim |
 | InfoJobs | `infojobs.com.br/vagas-de-emprego-{termo+}-em-{cidade},-{uf}.aspx` · `-trabalho-home-office.aspx` | Sim (formato tirado dos links da própria página) |
 | Remotar | `remotar.com.br/search/jobs?q=…` (só remotas) | Sim |
 | GeekHunter | `geekhunter.com/pt/vagas` (lista pública; não aceita termo no link) | Sim |
-| LinkedIn | `linkedin.com/jobs/search/?keywords=…&location=…&f_E=1,2&f_TPR=r604800` · remoto `f_WT=2` | **Não** com resultados: o LinkedIn respondeu 429 e pediu login ao navegador de teste. Formato público conhecido; abre no navegador do usuário. |
+| LinkedIn | `linkedin.com/jobs/search/?keywords=…&location=…&distance=25&f_E=1,2&f_TPR=r604800` · remoto `f_WT=2` (sem `distance`) | **Não** com resultados: o LinkedIn respondeu 429 e pediu login ao navegador de teste. Formato público conhecido; abre no navegador do usuário. |
 
 - **Importar vaga** (`assisted/importer.py`, `POST /api/assisted/import`): o usuário cola link + texto (cargo, empresa, local opcionais; sem cargo, usa a 1ª linha do texto). A fonte vem do domínio do link (LinkedIn, Gupy, Indeed…; site desconhecido = fonte "manual"). A vaga passa pela mesma análise (normalização, deduplicação, notas). Depois:
   - se a empresa está na tela Empresas com quadro Greenhouse/Lever/Ashby, o app consulta esse quadro pela API oficial e procura a mesma vaga (mesmas palavras no título, mesmos números, local compatível). Achando, a versão oficial vira o link principal e a vaga fica **ativa (confirmada)**. Teste real: link de teste do LinkedIn com "Cientista de Dados" da XP → achada no Greenhouse `xpinc`, juntada à oportunidade que já existia; só o Greenhouse foi consultado;

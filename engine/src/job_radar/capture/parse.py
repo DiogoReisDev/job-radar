@@ -38,6 +38,12 @@ _META = re.compile(r"^(efetivo|clt|pj|estagio|tempo integral|meio periodo|tempor
 _MODALITY = re.compile(r"\b(remoto|remota|remote|hibrido|hibrida|hybrid|presencial|on-?site|brasil|brazil)\b")
 _LOC = re.compile(r"(\b[A-ZÀ-Ú][\wÀ-ú.' ]+[,/-]\s*(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|"
                   r"SC|SP|SE|TO)\b)")
+# Onde começa o texto da vaga aberta. Na página de busca (lista à esquerda + vaga à direita), o Ctrl+A copia
+# a lista inteira antes; o cargo certo é o mais próximo ANTES deste cabeçalho.
+_DETAIL = ("sobre a vaga", "about the job", "descricao da vaga", "job description", "descricao do cargo",
+           "detalhes da vaga")
+_NOT_TITLE = ("competencias", "habilidades", "skills", "conheca", "meet the", "vagas de", "vagas para", "pesquis",
+              "buscar", "resultados", "alerta", "sua pesquisa", "voce tem", "mais vagas")
 _FOOTER = ("sobre a empresa", "vagas semelhantes", "mais vagas", "pessoas tambem viram", "about the company",
            "similar jobs", "more jobs", "vagas recomendadas", "outras vagas", "veja mais vagas", "ajuda", "acessibilidade",
            "politica de privacidade", "termos de uso", "linkedin corporation", "© ")
@@ -83,7 +89,7 @@ def _is_place(seg: str) -> bool:
 def _is_title(line: str) -> bool:
     f = fold(line)
     return (6 <= len(line) <= 120 and not line.endswith(":") and bool(_ROLE.search(f))
-            and not f.startswith(("vagas de", "vagas para", "pesquis", "buscar", "resultados")) and not _is_place(line))
+            and not f.startswith(_NOT_TITLE) and not _is_place(line))
 
 
 def _is_company(line: str) -> bool:
@@ -96,9 +102,20 @@ def _segments(line: str) -> list[str]:
     return [s.strip() for s in re.split(r"\s+[·•|]\s+", line) if s.strip()]
 
 
+def _title_index(lines: list[str]) -> int | None:
+    """Cargo da vaga aberta: o mais próximo antes do cabeçalho da descrição ("Sobre a vaga"); sem cabeçalho,
+    a 1ª linha com cara de cargo."""
+    detail = next((i for i, line in enumerate(lines) if fold(line).rstrip(":").strip() in _DETAIL), None)
+    if detail is not None:
+        for i in range(detail - 1, max(-1, detail - 41), -1):
+            if _is_title(lines[i]):
+                return i
+    return next((i for i, line in enumerate(lines[:80]) if _is_title(line)), None)
+
+
 def extract(text: str) -> Draft:
     lines = _clean_lines(text)
-    t_idx = next((i for i, line in enumerate(lines[:80]) if _is_title(line)), None)
+    t_idx = _title_index(lines)
     if t_idx is None:
         return Draft(title=lines[0][:120] if lines else "", company="", location="",
                      description="\n".join(lines)[:MAX_DESCRIPTION])

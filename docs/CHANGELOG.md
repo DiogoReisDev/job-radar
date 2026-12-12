@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-12 — v0.3.1: Outras plataformas mais enxuta, buscas abertas, ignoradas lembradas
+- **Links de busca:** um link por cargo. O local é escolhido uma vez (botões Barueri / Osasco / São Paulo / Remoto, conforme o Perfil) em vez de 4 links por linha; os 8 primeiros cargos aparecem e o resto fica em "Mostrar todos". LinkedIn (`distance=25`, ~40 km) e Indeed (`radius=50`) já incluem as cidades vizinhas na busca por cidade (Indeed conferido no navegador; LinkedIn só no formato, pede login). Texto da tela explica que cada link abre uma lista de vagas e como usar com o modo captura.
+- **"✓ aberta hoje às HH:MM"** ao lado de cada busca aberta, com contador "N de M buscas abertas"; a marca some depois de 7 dias (tabela `assisted_opened`, `POST /api/assisted/opened`, migração 0008).
+- **Ignorar que lembra:** a vaga ignorada na janelinha fica guardada (`capture_ignored`); copiada de novo, aparece "Você já ignorou esta vaga em DD/MM".
+- **Captura na página de busca:** o Ctrl+A na tela de busca (lista à esquerda + vaga aberta à direita) agora pega a vaga aberta: o cargo é o mais próximo antes de "Sobre a vaga"/"Descrição da vaga", e a lista fica fora da descrição. Linhas "Competências: …" não viram cargo.
+- 261 testes Python + 35 UI; tela conferida no navegador interno com dados de TESTE.
+
 ## 2026-12-12 — README completo
 - README reescrito para quem procura emprego: por que o app existe, funções, diferenciais, modo captura passo a passo, como a nota funciona, fontes, baixar/instalar, configurar, uso no dia a dia, privacidade, perguntas frequentes e seção para desenvolvedores. Imagens das telas em `docs/img/` (modo demonstração, dados fictícios [TESTE]).
 

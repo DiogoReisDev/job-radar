@@ -25,7 +25,7 @@ BARUERI, REMOTE = links.Place("Barueri", "SP"), links.Place()
                       "&state=S%C3%A3o%20Paulo"),
     ("gupy", REMOTE, "https://portal.gupy.io/job-search/term=Desenvolvedor%20Python%20J%C3%BAnior"
                      "&workplaceTypes[]=remote"),
-    ("indeed", BARUERI, "https://br.indeed.com/jobs?q=Desenvolvedor+Python+J%C3%BAnior&l=Barueri%2C+SP&fromage=7"),
+    ("indeed", BARUERI, "https://br.indeed.com/jobs?q=Desenvolvedor+Python+J%C3%BAnior&l=Barueri%2C+SP&fromage=7&radius=50"),
     ("indeed", REMOTE, "https://br.indeed.com/jobs?q=Desenvolvedor+Python+J%C3%BAnior&l=Remoto&fromage=7"),
     ("vagas_com", BARUERI, "https://www.vagas.com.br/vagas-de-desenvolvedor-python-junior-em-barueri"),
     ("vagas_com", REMOTE, "https://www.vagas.com.br/vagas-de-desenvolvedor-python-junior-home-office"),
@@ -35,7 +35,7 @@ BARUERI, REMOTE = links.Place("Barueri", "SP"), links.Place()
     ("infojobs", REMOTE, "https://www.infojobs.com.br/vagas-de-emprego-desenvolvedor+python+junior-trabalho-home-office.aspx"),
     ("remotar", REMOTE, "https://remotar.com.br/search/jobs?q=Desenvolvedor+Python+J%C3%BAnior"),
     ("linkedin", BARUERI, "https://www.linkedin.com/jobs/search/?keywords=Desenvolvedor%20Python%20J%C3%BAnior"
-                          "&f_E=1%2C2&f_TPR=r604800&location=Barueri%2C%20S%C3%A3o%20Paulo%2C%20Brasil"),
+                          "&f_E=1%2C2&f_TPR=r604800&location=Barueri%2C%20S%C3%A3o%20Paulo%2C%20Brasil&distance=25"),
 ])
 def test_link_formats_match_the_ones_checked_in_the_browser(pid, place, url):
     assert links.PLATFORMS[pid].build(TERM, place) == url
@@ -124,6 +124,12 @@ def test_api_links_and_import(config, db):
         assert "Remoto" in data["places"] and data["terms"] > 0
         gupy = next(p for p in data["platforms"] if p["id"] == "gupy")
         assert gupy["rows"][0]["links"][0]["url"].startswith("https://portal.gupy.io/job-search/term=")
+        first = gupy["rows"][0]["links"][0]
+        assert first["opened_at"] is None and first["key"].startswith("gupy|")
+        assert c.post("/api/assisted/opened", headers=h, json={"key": first["key"]}).status_code == 200
+        again = c.get("/api/assisted/links", headers=h).json()
+        gupy2 = next(p for p in again["platforms"] if p["id"] == "gupy")
+        assert gupy2["rows"][0]["links"][0]["opened_at"]
         bad = c.post("/api/assisted/import", headers=h, json={"url": "nada", "title": "x TESTE"})
         assert bad.status_code == 422
         ok = c.post("/api/assisted/import", headers=h, json={
@@ -132,3 +138,15 @@ def test_api_links_and_import(config, db):
         assert ok["source_name"] == "Gupy" and ok["opportunity"]["activity_state"] == "nao_verificada"
     finally:
         eng.shutdown(timeout=5)
+
+
+def test_opened_links_are_remembered_for_seven_days(db, config):
+    from job_radar.db import assisted_repo
+
+    key = links.link_key("linkedin", "Estágio Backend", "Barueri")
+    assert config.assisted_opened() == {}
+    when = config.mark_assisted_opened(key)
+    assert config.assisted_opened() == {key: when}
+    with db.tx() as c:  # marca com mais de 7 dias some
+        c.execute("UPDATE assisted_opened SET opened_at = '2000-01-01T00:00:00+00:00'")
+    assert assisted_repo.opened_recent(db) == {}

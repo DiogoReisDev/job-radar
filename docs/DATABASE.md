@@ -60,5 +60,9 @@ Exclusão: apaga `opportunity` + `tracking` + `status_history` + `postings` liga
 - **notifications** (`id`, `created_at`, `kind` = `empresa_seguida`, `company`, `title`, `body`, `opportunity_ids` JSON, `read_at`) — avisos do sininho. Só dados da vaga e da empresa (nada do currículo). O usuário apaga os lidos pela tela Avisos; "Limpar execução" não toca.
 - **notified_opportunities** (`opportunity_id` PK → `opportunities` ON DELETE CASCADE, `notified_at`) — garante que cada vaga avisa uma vez só.
 
+### Marcas do modo assistido e da captura (0008)
+- **assisted_opened** (`link_key` PK = `plataforma|cargo|local`, `opened_at`) — links de busca que o usuário abriu; a tela Outras plataformas mostra "✓ aberta" por 7 dias e as marcas mais velhas são apagadas na leitura.
+- **capture_ignored** (`id`, `ignored_at`, `title`, `company`, `fingerprint`, `canonical_url`) — vagas ignoradas na janelinha de captura; se a mesma vaga (mesmo link ou empresa|cargo|cidade) for copiada de novo, a janelinha avisa. Só dados da vaga. Não esconde vagas da busca automática.
+
 ## Índices principais
 `opportunities(fingerprint)`, `opportunities(company_norm, title_norm)`, `opportunities(fit_score)`, `postings(opportunity_id)`, `tasks(run_id, status, source_id)`, `tracking(status)`, `status_history(opportunity_id)`.

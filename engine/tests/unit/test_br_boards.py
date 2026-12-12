@@ -239,7 +239,8 @@ def test_assisted_links_for_trampos_coodesh_and_cia():
         "https://trampos.co/oportunidades/?tr=Est%C3%A1gio%20Python"
     rows = links.build("coodesh", ["Estágio Python"], [barueri, remote])
     assert rows == [{"term": "Estágio Python", "links": [
-        {"place": "Todos os locais", "url": "https://coodesh.com/jobs?search=Est%C3%A1gio%20Python"}]}]
+        {"place": "Todos os locais", "url": "https://coodesh.com/jobs?search=Est%C3%A1gio%20Python",
+         "key": "coodesh|Estágio Python|Todos os locais"}]}]
     assert links.build("cia_estagios", ["x"], [barueri]) == []
     assert links.PLATFORMS["cia_estagios"].fixed_url.startswith("https://www.ciadeestagios.com.br/")
 

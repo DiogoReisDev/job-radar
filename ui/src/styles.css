@@ -272,3 +272,12 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 .capture-fields label { display: flex; flex-direction: column; font-size: .82rem; color: var(--muted); gap: .15rem; }
 .capture-fields input { font-size: .9rem; }
 .warn-text { color: var(--danger); }
+
+/* Outras plataformas: escolha do local e marca de busca aberta */
+.place-picker { align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px; }
+.chip { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent;
+  color: inherit; cursor: pointer; font-size: 0.85rem; }
+.chip.active { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+.link-cell { margin-right: 12px; white-space: nowrap; }
+.opened { color: var(--ok); }
+.link-button { background: none; border: none; color: var(--accent); cursor: pointer; padding: 6px 0; }

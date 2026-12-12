@@ -25,6 +25,7 @@ Guia de entrada do projeto. **Leia este arquivo inteiro antes de mexer em qualqu
 - **12/12: v0.2.0 (pedidos do autor).** Importar currículo de arquivo (PDF/docx/odt/txt → versão nova para revisar; `settings/resume_import.py`, `pypdf`), explicações em Perfil/Preferências/Empresas ("Ativa" → **Seguir**), **sininho 🔔 + tela Avisos** (vagas compatíveis de empresas seguidas, ao fim de cada busca; `intel/alerts.py`, `db/notify_repo.py`, migração 0007) e **busca automática** a cada N horas com o app aberto (`auto_search_hours`, padrão 12). 248 testes Python + 29 UI; conferido no navegador interno com dados de TESTE. Instalador 0.2.0 reinstalado por cima no PC dele (12/12).
 - **12/12: v0.2.1.** Grau "Graduação" (genérico) na formação, padrão das novas; Bacharelado/Tecnólogo/Licenciatura rotulados como tipos de graduação. Nota não muda (usa só a situação). 249 testes Python + 29 UI. Instalada por cima no PC dele.
 - **12/12: v0.3.0.** **Modo captura** (telinha sempre por cima: o usuário copia a vaga com Ctrl+A/Ctrl+C e vê a nota; Ctrl+L/Ctrl+C traz o link; nada salvo sem clicar em Salvar; `capture/`, `api/capture.py`, `CaptureWindow.tsx`). **Perfil novo em branco** com guia (seção vazia = sem preferência; regras v5) e sugestões de cargos; o perfil já salvo do autor não muda. **Publicado no GitHub (público):** github.com/DiogoReisDev/job-radar, histórico novo, licença MIT, docs sem dados pessoais. 258 testes Python + 33 UI. Instalada por cima no PC dele.
+- **12/12: v0.3.1.** Outras plataformas: um link por cargo com escolha de local (LinkedIn/Indeed com raio), 8 cargos + "Mostrar todos", marca "✓ aberta" por 7 dias; Ignorar da captura lembra a vaga e avisa se voltar; captura acha a vaga aberta na página de busca (lista + detalhe). Migração 0008. 261 testes Python + 35 UI. Instalada por cima no PC dele (não enviada ao GitHub ainda).
 - **Próximo passo:** o autor pôr `SEARCH_API_KEY` (Brave, opcional, crédito grátis mensal) no `.env` → teste real do buscador e registrar em PLATFORMS. Melhorar a extração = ampliar regras/dicionários com exemplos reais em que a regra errou. Para usar o app: rodar o instalador (`docs/INSTALL.md`).
 
 ## Ao iniciar uma sessão nova
@@ -71,7 +72,7 @@ job-radar/
 │  │  ├─ app.py               ✅ bootstrap (pastas, .env, logs, banco, seed) + API em thread + janela pywebview
 │  │  ├─ core/                ✅ paths, config (.env), logging_setup (filtro de dados pessoais), crypto (DPAPI)
 │  │  ├─ db/                  ✅ connection, migrate (backup + transação), repositories (configuração), run_repo (execução),
-│  │  │                          intel_repo (oportunidades, caches, índice FTS), tracking_repo (candidaturas, bloqueios), notify_repo (avisos), migrations/0001…0007
+│  │  │                          intel_repo (oportunidades, caches, índice FTS), tracking_repo (candidaturas, bloqueios), notify_repo (avisos), assisted_repo (buscas abertas, vagas ignoradas na captura), migrations/0001…0008
 │  │  ├─ settings/            ✅ models (pydantic), defaults (fontes/empresas iniciais), service (ConfigService), resume_import (ler currículo de arquivo)
 │  │  ├─ api/                 ✅ server.py (rotas + token), search.py (busca + SSE), tracking.py (ficha, status, candidaturas), assisted.py, capture.py (modo captura)
 │  │  ├─ net/                 ✅ http.py (limite por site, robots, novas tentativas, bloqueio, cache ETag), errors.py
@@ -230,6 +231,7 @@ cd ..\ui; npm install; npm run build
 **Decisões (v0.3.0, 12/12/2026):**
 - Modo captura em vez de extensão de navegador, captura de tela ou robô "humanizado": o autor perguntou por todos; robô com login/disfarce foi recusado (contorna proteção, risco de banir a conta, guarda senha); extensão e captura de tela caem no "qualquer outro meio" do contrato do LinkedIn. Copiar com o teclado é uso pessoal.
 - Telinha nunca salva sozinha (pedido do autor: não poluir o app com vaga que não serve).
+- Outras plataformas: um link por cargo com o local escolhido uma vez (não cargo × cidade); cada link é uma busca (lista de vagas), então Ignorar uma vaga não apaga a busca: a vaga é lembrada à parte (`capture_ignored`).
 - Perfil padrão em branco para o app poder ser usado por outras pessoas; seção vazia = sem preferência (não "recusa tudo"). Preferências mantêm os padrões.
 - Publicado no GitHub público por decisão do autor: o GitHub recebeu um histórico novo (um commit inicial) com documentos sem dados pessoais; o histórico completo ficou só no PC (ramo `historico-completo`). Commits com o e-mail privado do GitHub. Licença MIT.
 

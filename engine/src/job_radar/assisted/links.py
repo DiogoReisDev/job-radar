@@ -46,13 +46,15 @@ def _linkedin(term: str, p: Place) -> str:
     q = {"keywords": term, "f_E": "1,2", "f_TPR": "r604800"}  # estágio + nível inicial, última semana
     if p.remote:
         q.update(location="Brasil", f_WT="2")
-    else:
-        q["location"] = f"{p.city}, {STATE_NAME.get(p.state, p.state)}, Brasil"
+    else:  # distance em milhas: 25 ≈ 40 km, pega as cidades vizinhas
+        q.update(location=f"{p.city}, {STATE_NAME.get(p.state, p.state)}, Brasil", distance="25")
     return "https://www.linkedin.com/jobs/search/?" + urlencode(q, quote_via=quote)
 
 
 def _indeed(term: str, p: Place) -> str:
     q = {"q": term, "l": "Remoto" if p.remote else f"{p.city}, {p.state}", "fromage": "7"}
+    if not p.remote:
+        q["radius"] = "50"  # km ao redor da cidade
     return "https://br.indeed.com/jobs?" + urlencode(q)
 
 
@@ -107,9 +109,11 @@ class Platform:
 
 
 PLATFORMS: dict[str, Platform] = {
-    "linkedin": Platform("linkedin", _linkedin, "Filtros: estágio e nível inicial, publicadas na última semana."),
+    "linkedin": Platform("linkedin", _linkedin, "Filtros: estágio e nível inicial, publicadas na última semana. "
+                                                "A busca por cidade inclui as vizinhas (raio de uns 40 km)."),
     "gupy": Platform("gupy", _gupy, "Portal Gupy (todas as empresas que usam Gupy)."),
-    "indeed": Platform("indeed", _indeed, "Publicadas nos últimos 7 dias."),
+    "indeed": Platform("indeed", _indeed, "Publicadas nos últimos 7 dias. A busca por cidade inclui as vizinhas (raio "
+                                       "de 50 km)."),
     "vagas_com": Platform("vagas_com", _vagas),
     "catho": Platform("catho", _catho),
     "infojobs": Platform("infojobs", _infojobs),
@@ -133,8 +137,13 @@ def places(profile: Profile) -> list[Place]:
     return out
 
 
+def link_key(platform_id: str, term: str, place: str) -> str:
+    """Identifica um link de busca para lembrar que o usuário já o abriu."""
+    return f"{platform_id}|{term}|{place}"
+
+
 def build(platform_id: str, terms: list[str], where: list[Place]) -> list[dict]:
-    """[{term, links: [{place, url}]}] — termos sem nenhum link (ex.: Remotar sem remoto) ficam de fora."""
+    """[{term, links: [{place, url, key}]}] — termos sem nenhum link (ex.: Remotar sem remoto) ficam de fora."""
     plat = PLATFORMS[platform_id]
     if plat.build is None:
         return []
@@ -145,6 +154,8 @@ def build(platform_id: str, terms: list[str], where: list[Place]) -> list[dict]:
             links = [{"place": "Todos os locais", "url": url}] if url else []
         else:
             links = [{"place": p.label, "url": url} for p in where if (url := plat.build(term, p))]
+        for link in links:
+            link["key"] = link_key(platform_id, term, link["place"])
         if links:
             rows.append({"term": term, "links": links})
     return rows

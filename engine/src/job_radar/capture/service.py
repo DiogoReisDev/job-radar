@@ -12,10 +12,11 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import asdict
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from job_radar.assisted.importer import ImportIn, detect_source
-from job_radar.db import intel_repo, tracking_repo
+from job_radar.db import assisted_repo, intel_repo, tracking_repo
 from job_radar.intel import dedupe, fit
 from job_radar.intel.normalize import normalize
 from job_radar.intel.service import IntelService, facts
@@ -30,6 +31,14 @@ log = logging.getLogger(__name__)
 
 STATUS_LABEL = {None: "nova", "enviar": "marcada para enviar", "enviada": "candidatura enviada",
                 "sem_interesse": "sem interesse", "arquivada": "arquivada"}
+
+
+def _day(iso: str) -> str:
+    """'2026-12-12T15:04:00+00:00' → '12/12' no horário local."""
+    try:
+        return datetime.fromisoformat(iso).astimezone().strftime("%d/%m")
+    except ValueError:
+        return iso[:10]
 
 
 class CaptureError(ValueError):
@@ -125,8 +134,12 @@ class CaptureService:
             return self.state()
 
     def ignore(self) -> dict:
+        """Descarta a vaga da tela e lembra dela (link e empresa|cargo|cidade) para avisar se voltar."""
         with self._lock:
             if self.draft:
+                n = self._normalized(self.draft)
+                assisted_repo.add_ignored(self.intel.db, n.title[:300], n.company[:200], n.fingerprint,
+                                          n.canonical_url if self.link else "")
                 self.counts["ignoradas"] += 1
             self.link, self.draft, self.preview = None, None, None
             self._bump()
@@ -151,9 +164,12 @@ class CaptureService:
             return {**self.state(), "saved": result}
 
     # ------------------------------------------------------------------ análise sem gravar
+    def _normalized(self, d: Draft):
+        return normalize(title=d.title, company=d.company, location=d.location, description=d.description,
+                         url=self.link or "")
+
     def _analyze(self, d: Draft) -> dict:
-        n = normalize(title=d.title, company=d.company, location=d.location, description=d.description,
-                      url=self.link or "")
+        n = self._normalized(d)
         ctx, _ = self.intel.context()
         details = fit.score(facts(IntelService._columns(n)), ctx)
         db = self.intel.db
@@ -167,6 +183,10 @@ class CaptureService:
         rejected = None
         if not known and (rej := dedupe.find_rejection(db, n)):
             rejected = f"Você já descartou esta vaga ({rej[1]})."
+        ignored = None
+        url_key = n.canonical_url if self.link else ""
+        if not known and not rejected and (ig := assisted_repo.find_ignored(db, n.fingerprint, url_key)):
+            ignored = f"Você já ignorou esta vaga em {_day(ig['ignored_at'])}."
         notes = []
         for c in sorted(details["components"], key=lambda c: c["weight"] - c["points"], reverse=True):
             notes.extend(c["notes"][:1])
@@ -175,7 +195,7 @@ class CaptureService:
             "score": details["score"], "band": details["band"], "blocked": details["blocked"],
             "blocks": details["blocks"], "category": details["category"]["label"],
             "required": details["required"], "attention": details.get("attention", []),
-            "reasons": notes[:4], "known": known, "rejected": rejected, "source": source,
+            "reasons": notes[:4], "known": known, "rejected": rejected, "ignored": ignored, "source": source,
             "seniority": n.seniority, "contract": n.contract, "modality": n.place.modality, "city": n.place.city,
         }
 

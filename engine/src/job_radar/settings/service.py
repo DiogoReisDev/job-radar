@@ -8,7 +8,7 @@ from collections.abc import Callable
 
 from job_radar.core import crypto
 from job_radar.core.logging_setup import set_sensitive_terms
-from job_radar.db import notify_repo
+from job_radar.db import assisted_repo, notify_repo
 from job_radar.db import repositories as repo
 from job_radar.db.connection import Database
 
@@ -126,6 +126,13 @@ class ConfigService:
     def mark_notifications_read(self, ids: list[int] | None) -> int:
         notify_repo.mark_read(self.db, ids)
         return notify_repo.unread_count(self.db)
+
+    def assisted_opened(self) -> dict[str, str]:
+        """Links de busca do modo assistido abertos nos últimos 7 dias ({chave: quando})."""
+        return assisted_repo.opened_recent(self.db)
+
+    def mark_assisted_opened(self, link_key: str) -> str:
+        return assisted_repo.mark_opened(self.db, link_key)
 
     def delete_read_notifications(self) -> int:
         return notify_repo.delete_read(self.db)

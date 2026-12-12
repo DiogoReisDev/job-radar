@@ -12,7 +12,7 @@ const state = (over: Partial<CaptureState> = {}): CaptureState => ({
   preview: {
     score: 78, band: "boa", blocked: false, blocks: [], category: "Backend",
     required: { met: ["Python (Básico)"], missing: ["Docker"] }, attention: [],
-    reasons: ["Atividade principal: Backend (área prioritária)."], known: null, rejected: null, source: null,
+    reasons: ["Atividade principal: Backend (área prioritária)."], known: null, rejected: null, ignored: null, source: null,
     seniority: "estagio", contract: "estagio", modality: "hibrido", city: "Barueri",
   },
   counts: { analisadas: 1, salvas: 0, ignoradas: 0 }, ...over,

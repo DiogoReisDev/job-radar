@@ -202,11 +202,11 @@ export const emptyResumeData = (): ResumeData => ({
 });
 
 // ---------------------------------------------------------------- modo assistido (espelha api/assisted.py)
-export interface AssistedLink { place: string; url: string }
+export interface AssistedLink { place: string; url: string; key: string; opened_at: string | null }
 export interface AssistedRow { term: string; links: AssistedLink[] }
 export interface AssistedPlatform {
   id: string; name: string; enabled: boolean; note: string; source_note: string;
-  fixed_url: string | null; rows: AssistedRow[];
+  fixed_url: string | null; fixed_key: string | null; fixed_opened_at: string | null; rows: AssistedRow[];
 }
 export interface AssistedLinks { platforms: AssistedPlatform[]; terms: number; places: string[] }
 export interface ImportIn { url: string; title: string; company: string; location: string; description: string }
@@ -228,7 +228,7 @@ export interface CapturePreview {
   score: number; band: string; blocked: boolean; blocks: string[]; category: string;
   required: { met: string[]; missing: string[] }; attention: string[]; reasons: string[];
   known: { opportunity_id: number; status: string; reason: string; score: number | null } | null;
-  rejected: string | null; source: string | null;
+  rejected: string | null; ignored: string | null; source: string | null;
   seniority: string | null; contract: string | null; modality: string | null; city: string | null;
 }
 export interface CaptureState {

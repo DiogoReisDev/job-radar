@@ -119,6 +119,7 @@ export function CaptureWindow() {
             </p>
           )}
           {p.rejected && <p className="notice small">{p.rejected}</p>}
+          {p.ignored && <p className="notice small">{p.ignored} Ignore de novo ou salve, se mudou de ideia.</p>}
           <p className="small muted">{p.category}</p>
           <ul className="capture-reasons small">
             {p.reasons.map((r) => <li key={r}>{r}</li>)}
@@ -152,7 +153,8 @@ export function CaptureWindow() {
                 (s) => (s.saved ? `Salva em Candidaturas → Novas. ${s.saved.official.found ? s.saved.official.message : ""}` : null))}>
               Salvar</button>
             <button type="button" disabled={busy} onClick={() => void act(api.captureIgnore,
-              () => "Ignorada. Copie a próxima vaga.")}>Ignorar</button>
+              () => "Ignorada (aviso se ela aparecer de novo). Copie a próxima vaga.")}
+              title="Descarta esta vaga e lembra dela: se você copiar a mesma vaga de novo, a janelinha avisa.">Ignorar</button>
           </div>
         </section>
       )}

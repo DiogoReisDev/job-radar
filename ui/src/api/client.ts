@@ -113,6 +113,7 @@ export const api = {
   verifyBoard: (id: number) => request<{ company: Company; jobs: number }>("POST", `/companies/${id}/verify`),
   boardSuggestions: () => request<BoardSuggestion[]>("GET", "/companies/suggestions"),
   assistedLinks: () => request<AssistedLinks>("GET", "/assisted/links"),
+  assistedOpened: (key: string) => request<{ key: string; opened_at: string }>("POST", "/assisted/opened", { key }),
   importJob: (body: ImportIn) => request<ImportResult>("POST", "/assisted/import", body),
   uiReady: () => window.pywebview?.api?.ui_ready?.(),
   searchState: () => request<SearchSnapshot>("GET", "/search/state"),
