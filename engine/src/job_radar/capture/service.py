@@ -171,7 +171,8 @@ class CaptureService:
     def _analyze(self, d: Draft) -> dict:
         n = self._normalized(d)
         ctx, _ = self.intel.context()
-        details = fit.score(facts(IntelService._columns(n)), ctx)
+        columns = IntelService._columns(n)
+        details = fit.score(facts(columns), ctx)
         db = self.intel.db
         known = None
         if match := dedupe.find_match(db, n, None):
@@ -197,6 +198,7 @@ class CaptureService:
             "required": details["required"], "attention": details.get("attention", []),
             "reasons": notes[:4], "known": known, "rejected": rejected, "ignored": ignored, "source": source,
             "seniority": n.seniority, "contract": n.contract, "modality": n.place.modality, "city": n.place.city,
+            "resume": self.intel.pick_resume(columns, details),
         }
 
     # ------------------------------------------------------------------ estado

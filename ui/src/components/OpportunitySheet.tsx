@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { OpportunityDetail, TrackingStatus, TrackingUpdate } from "../api/types";
+import { ResumePick } from "./ResumePick";
 import {
   ACTIVITY, CONTRACT, FIT_BAND, MODALITY, SENIORITY_ANY, TRACKING_STATUS, formatDateTime, formatMoney, toLocalInput,
 } from "../labels";
@@ -42,6 +43,7 @@ export function OpportunitySheet({ id, onChanged, onDeleted }: {
     <div className="opp-detail sheet">
       {error && <p className="error" role="alert">{error}</p>}
       <Facts d={d} />
+      <ResumePick pick={d.resume} />
       <TrackingPanel d={d} busy={busy}
         update={(body) => run(() => api.updateTracking(d.id, body))} />
       <DeleteBox id={d.id} onDeleted={() => { onChanged?.(); onDeleted?.(); }} />

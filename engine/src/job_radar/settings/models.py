@@ -19,6 +19,8 @@ Category = Literal[
 AvoidCategory = Literal["infraestrutura", "redes", "suporte", "devops_sre", "servidores", "ambientes_corporativos"]
 TechLevel = Literal["basico", "intermediario", "avancado"]
 LangLevel = Literal["basico", "intermediario", "avancado", "fluente", "nativo"]
+# Áreas que um currículo destaca (mesmas chaves do classificador de vagas): servem para indicar qual enviar.
+ResumeFocus = Literal["software_geral", "backend", "fullstack", "frontend", "mobile", "qa", "rpa_automacao", "dados"]
 
 
 class _Model(BaseModel):
@@ -141,6 +143,13 @@ class ResumeData(_Model):
     technologies: list[Technology] = Field(default_factory=list)
     languages: list[Language] = Field(default_factory=list)
     certifications: list[str] = Field(default_factory=list)
+    focus: list[ResumeFocus] = Field(default_factory=list)  # vazio = o app deduz pelo texto
+    doc_language: Literal["pt", "en"] = "pt"                 # idioma em que o arquivo está escrito
+
+    @field_validator("focus")
+    @classmethod
+    def _unique_focus(cls, v: list[str]) -> list[str]:
+        return list(dict.fromkeys(v))
 
     @field_validator("skills", "certifications")
     @classmethod
@@ -153,11 +162,23 @@ class ResumeIn(_Model):
     data: ResumeData = ResumeData()
 
 
+class ResumeFile(BaseModel):
+    """Arquivo pronto para enviar, na pasta `curriculos` dos dados do app."""
+
+    name: str
+    path: str
+    size: int
+    added_at: str | None
+    missing: bool  # o usuário apagou ou moveu o arquivo por fora do app
+
+
 class ResumeOut(ResumeIn):
     id: int
     is_primary: bool
     created_at: str
     updated_at: str
+    file: ResumeFile | None = None
+    inferred_focus: list[ResumeFocus] = Field(default_factory=list)  # usado na indicação quando `focus` está vazio
 
 
 # ---------------- preferências do app ----------------

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { CaptureState } from "../api/types";
+import { ResumePick } from "../components/ResumePick";
 import { FIT_BAND } from "../labels";
 
 const SOURCE_NAME: Record<string, string> = {
@@ -120,6 +121,7 @@ export function CaptureWindow() {
           )}
           {p.rejected && <p className="notice small">{p.rejected}</p>}
           {p.ignored && <p className="notice small">{p.ignored} Ignore de novo ou salve, se mudou de ideia.</p>}
+          {!p.blocked && <ResumePick pick={p.resume} />}
           <p className="small muted">{p.category}</p>
           <ul className="capture-reasons small">
             {p.reasons.map((r) => <li key={r}>{r}</li>)}

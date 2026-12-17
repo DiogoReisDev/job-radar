@@ -160,7 +160,7 @@ Mapeamento: evidência direta de candidatura aberta (API oficial / formulário a
 
 ## 10. Segurança e privacidade
 
-- Dados em `%LOCALAPPDATA%\JobRadar\` (permissão só do usuário do Windows). Campos sensíveis do perfil/currículo cifrados com **DPAPI** do Windows (ver D6).
+- Dados em `%LOCALAPPDATA%\JobRadar\` (permissão só do usuário do Windows). Campos sensíveis do perfil/currículo cifrados com **DPAPI** do Windows (ver D6). Exceção: os arquivos que o usuário anexa para enviar (`curriculos/`) ficam sem cifra, senão não dá para anexá-los nos sites; nomes e conteúdo nunca vão para o log.
 - Logs passam por um filtro que remove nome, e-mail, telefone e texto do currículo.
 - API local só escuta em `127.0.0.1`, porta aleatória e token por sessão (outros programas da máquina não conseguem chamar).
 - Nenhuma senha de plataforma é pedida ou guardada. Nenhuma candidatura é enviada pelo app.

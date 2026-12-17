@@ -32,6 +32,11 @@ export const EDU_STATUS = {
   a_iniciar: "Início previsto", cursando: "Cursando", concluido: "Concluído", trancado: "Trancado",
   nao_concluido: "Não concluído",
 } as const;
+export const RESUME_FOCUS = {
+  software_geral: "Desenvolvimento de software", backend: "Backend", fullstack: "Full stack", frontend: "Frontend",
+  mobile: "Mobile", qa: "QA e testes", rpa_automacao: "RPA e automação", dados: "Dados",
+} as const;
+export const DOC_LANGUAGE = { pt: "Português", en: "Inglês" } as const;
 export const SOURCE_MODE = { auto: "Automático", assisted: "Assistido", manual: "Manual" } as const;
 export const ATS = {
   desconhecido: "Ainda não identificado", gupy: "Gupy", greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby",

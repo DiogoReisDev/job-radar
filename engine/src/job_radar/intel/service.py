@@ -19,7 +19,7 @@ from job_radar.db.connection import Database, now_iso
 from job_radar.db.repositories import NotFound
 from job_radar.settings.service import ConfigService
 
-from . import fit, reliability
+from . import fit, reliability, resume_pick
 from .dedupe import find_match, find_rejection
 from .liveness import NOT_CHECKED, PENDING, Verdict, apply_age_rule, listed_in_official_api, ttl_hours
 from .normalize import Normalized, normalize, parse_contract, parse_seniority
@@ -87,6 +87,16 @@ class IntelService:
                           resume.data.model_dump(mode="json") if resume else None,
                           settings.model_dump(mode="json")], sort_keys=True, ensure_ascii=False)
         return ctx, hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+    def pick_resume(self, opp: dict, details: dict, cands: list[resume_pick.Candidate] | None = None) -> dict | None:
+        """Currículo indicado para enviar (None = nenhum currículo tem arquivo). Calculado na leitura, nunca gravado."""
+        if cands is None:
+            cands = self.resume_candidates()
+        category = details.get("category")
+        return resume_pick.pick(opp.get("requirements") or {}, category, cands) if category else None
+
+    def resume_candidates(self) -> list[resume_pick.Candidate]:
+        return resume_pick.candidates(self.config.list_resumes())
 
     # ------------------------------------------------------------------ entrada
     def ingest(self, run_id: int, source_id: str, source_kind: str, posting_ids: list[int], *,
@@ -310,7 +320,9 @@ class IntelService:
         ranked = rank(open_, per_platform=settings.per_platform_limit, min_fit=settings.min_fit_score,
                       weight_fit=settings.rank_weight_fit)
         ranked["handled"] = [{**o, "reason": HANDLED_REASON[o["tracking_status"]]} for o in handled]
-        return {k: [self._summary(o, source_names) for o in v] for k, v in ranked.items()} | {
+        cands = self.resume_candidates()
+        return {k: [self._summary(o, source_names) | {"resume": self.pick_resume(o, o.get("fit_details") or {}, cands)}
+                    for o in v] for k, v in ranked.items()} | {
             "limit": settings.per_platform_limit, "min_fit": settings.min_fit_score}
 
     @staticmethod
@@ -339,5 +351,6 @@ class IntelService:
         req = opp.get("requirements") or {}
         sections = {k: req.get(k, "") for k in ("responsibilities", "requirements", "differentials")}
         return {**opp, "simhash": None, "requirements": None, "sections": sections,
+                "resume": self.pick_resume(opp, opp["fit_details"]),
                 "sources": [{**s, "name": source_names.get(s["source_id"], s["source_id"])} for s in sources],
                 "checked_now": now_iso()}

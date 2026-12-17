@@ -17,7 +17,8 @@ from dataclasses import dataclass, field
 from xml.etree import ElementTree as ET
 
 from job_radar.intel.keywords import fold
-from job_radar.intel.normalize import find_techs
+from job_radar.intel.normalize import find_techs, is_mostly_english
+from job_radar.intel.resume_pick import title_focus
 from job_radar.settings.models import Education, Experience, Language, Project, ResumeData, Technology
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -136,7 +137,8 @@ SECTIONS: list[tuple[str, tuple[str, ...]]] = [
                      "professional experience", "employment history")),
     ("education", ("formacao", "formacao academica", "educacao", "escolaridade", "formacao escolar",
                    "education", "academic background")),
-    ("projects", ("projetos", "projetos pessoais", "projetos academicos", "portfolio", "projects")),
+    ("projects", ("projetos", "projetos pessoais", "projetos academicos", "portfolio", "projects", "key projects",
+                  "selected projects", "personal projects")),
     ("skills", ("habilidades", "competencias", "conhecimentos", "conhecimentos tecnicos", "habilidades tecnicas",
                 "tecnologias", "hard skills", "soft skills", "skills", "stack", "ferramentas", "technical skills",
                 "competencias tecnicas", "qualificacoes")),
@@ -158,16 +160,36 @@ def _header_key(line: str) -> str | None:
         return _HEADER[f]
     # "Experiência Profissional e Projetos" → primeira seção citada no começo
     for alias, key in _HEADER.items():
-        if f.startswith(alias + " ") and len(f) <= len(alias) + 20:
+        if f.startswith(alias + " ") and len(f) <= len(alias) + 26:
             return key
+    # Título de página em maiúsculas: "PROJETOS, COMPETÊNCIAS E FORMAÇÃO"
+    if line.isupper() and "," in f:
+        return _HEADER.get(f.split(",")[0].strip())
     return None
+
+
+_INLINE_COURSES = re.compile(r"^(cursos|certificacoes|certificados|courses|certifications)\b[^:]{0,40}:\s*\S")
+
+
+def _page_noise(lines: list[str]) -> re.Pattern | None:
+    """Nome da pessoa repetido no topo das páginas do PDF ("Fulano de Tal 2")."""
+    first = next((fold(x) for x in lines if x.strip()), "")
+    name = re.sub(r"\s*\d+$", "", first)
+    return re.compile(re.escape(name) + r"\s*\d*$") if 3 < len(name) <= 60 and " " in name else None
 
 
 def split_sections(text: str) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {"header": []}
     cur = "header"
-    for raw in text.split("\n"):
+    lines = text.split("\n")
+    noise = _page_noise(lines)
+    for raw in lines:
         line = raw.strip()
+        if cur != "header" and line and noise and noise.match(fold(line)):
+            continue
+        if _INLINE_COURSES.match(fold(line)):  # "Cursos, Escola (2026): A, B e C" dentro de outra seção
+            out.setdefault("certifications", []).append(line.split(":", 1)[1].strip())
+            continue
         key = _header_key(line) if line else None
         if key:
             cur = key
@@ -285,9 +307,11 @@ def languages(lines: list[str], whole_text: str) -> list[Language]:
         f = fold(line)
         for word, name in LANGS.items():
             if re.search(r"(?<![a-z])" + word + r"(?![a-z])", f) and name not in out:
-                # nível: palavra mais próxima depois do idioma (mesma linha)
-                tail = f[f.index(word):]
+                # nível: palavra mais próxima depois do idioma; em inglês ele costuma vir antes ("Native Portuguese")
+                piece = next((x for x in re.split(r"[|;•]", f) if word in x), f)
+                tail = piece[piece.index(word):]
                 hits = [(tail.find(w), lv) for w, lv in LANG_LEVELS if w in tail]
+                hits = hits or [(-piece.rfind(w), lv) for w, lv in LANG_LEVELS if w in piece]
                 level = min(hits)[1] if hits else None  # nível escrito mais perto, depois do idioma
                 if name == "Português" and not level:
                     level = "nativo"
@@ -296,7 +320,8 @@ def languages(lines: list[str], whole_text: str) -> list[Language]:
     return list(out.values())
 
 
-_DEGREES = [("tecnologo", "tecnologo"), ("tecnologia em", "tecnologo"), ("bacharelado", "bacharelado"),
+_DEGREES = [("tecnologo", "tecnologo"), ("tecnologia em", "tecnologo"), ("technology degree", "tecnologo"),
+            ("bachelor", "bacharelado"), ("software engineering", "bacharelado"), ("bacharelado", "bacharelado"),
             ("bacharel", "bacharelado"), ("licenciatura", "licenciatura"), ("pos-graduacao", "pos"),
             ("pos graduacao", "pos"), ("mba", "pos"), ("especializacao", "pos"), ("mestrado", "pos"),
             ("tecnico", "tecnico"), ("ensino medio", "outro"), ("graduacao", "graduacao"),
@@ -305,7 +330,9 @@ _DEGREES = [("tecnologo", "tecnologo"), ("tecnologia em", "tecnologo"), ("bachar
 _INSTITUTION = re.compile(r"(universidade|faculdade|fatec|etec|senai|senac|instituto|centro universitario|"
                           r"escola|colegio|college|university|usp|unicamp|unesp|ufabc|mackenzie|unip|uninove|"
                           r"fiap|anhanguera|estacio|cruzeiro do sul|unifesp|puc|ifsp|impacta|sp tech)", re.I)
-_STATUS = [("trancad", "trancado"), ("nao conclu", "nao_concluido"), ("incomplet", "nao_concluido"),
+_STATUS = [("trancad", "trancado"), ("nao conclu", "nao_concluido"), ("not completed", "nao_concluido"),
+           ("expected graduation", "cursando"), ("inicio previsto", "a_iniciar"), ("expected start", "a_iniciar"),
+           ("incomplet", "nao_concluido"),
            ("a iniciar", "a_iniciar"), ("inicio em", "a_iniciar"), ("ingresso em", "a_iniciar"),
            ("cursando", "cursando"), ("em andamento", "cursando"), ("previsao", "cursando"),
            ("conclusao prevista", "cursando"), ("conclu", "concluido"), ("completo", "concluido"),
@@ -319,6 +346,9 @@ def education(lines: list[str]) -> list[Education]:
         for line in block:
             starts_new = any(d in fold(line) for d, _ in _DEGREES) and any(
                 any(d in fold(x) for d, _ in _DEGREES) for x in cur)
+            # outra instituição = outra formação (mesmo quando a anterior não diz o grau)
+            starts_new = starts_new or (bool(_INSTITUTION.search(fold(line)))
+                                        and any(_INSTITUTION.search(fold(x)) for x in cur))
             if starts_new:
                 entries.append(cur)
                 cur = []
@@ -334,8 +364,8 @@ def education(lines: list[str]) -> list[Education]:
             continue
         course_line = next((x for x in e if any(d in fold(x) for d, _ in _DEGREES) and x != inst_line), "")
         # "Curso - Instituição" na mesma linha
-        if not course_line and inst_line and re.search(r"\s[-–—|,]\s", inst_line):
-            parts = re.split(r"\s[-–—|,]\s", inst_line)
+        if not course_line and inst_line and _PARTS.search(inst_line):
+            parts = _PARTS.split(inst_line)
             course_line = next((p for p in parts if not _INSTITUTION.search(fold(p))), "")
         status = next((st for k, st in _STATUS if k in joined), None)
         rng = find_range(" ".join(e))
@@ -352,9 +382,12 @@ def education(lines: list[str]) -> list[Education]:
     return out
 
 
+_PARTS = re.compile(r"\s[-–—|]\s|,\s")
+
+
 def _inst_name(line: str) -> str:
-    if re.search(r"\s[-–—|,]\s", line):
-        parts = re.split(r"\s[-–—|,]\s", line)
+    if _PARTS.search(line):
+        parts = _PARTS.split(line)
         return next((p for p in parts if _INSTITUTION.search(fold(p))), line)
     return line
 
@@ -362,7 +395,19 @@ def _inst_name(line: str) -> str:
 def _strip_dates(s: str) -> str:
     s = _RANGE.sub("", s) if _RANGE.search(s) else s
     s = re.sub(r"\(\s*\)|\s[-–—|]\s*$", "", s)
-    return s.strip(" -–—|,()")
+    s = re.sub(r"\s*(previs[aã]o de conclus[aã]o|conclus[aã]o prevista|expected graduation|in[ií]cio previsto|"
+               r"a partir de|ingresso em|started in)\b.*$", "", s, flags=re.I)
+    s = s.strip(" -–—|,")
+    return s if s.count("(") == s.count(")") else s.strip("()").strip()
+
+
+_ROLE = re.compile(r"\b(estagi|analista|desenvolvedor|developer|engenheir|engineer|intern\b|assistente|auxiliar|"
+                   r"tecnic[oa]\b|programador|consultor|gerente|coordenador|supervisor|tester|aprendiz|trainee|"
+                   r"manager|assistant)")
+
+
+def _is_role(text: str) -> bool:
+    return bool(_ROLE.search(fold(text)))
 
 
 def experiences(lines: list[str]) -> list[Experience]:
@@ -389,12 +434,17 @@ def experiences(lines: list[str]) -> list[Experience]:
         if heads:
             first = heads[0]
             m = re.split(r"\s[-–—|@]\s|\sna\s|\sno\s|\sem\s|\sat\s", first, maxsplit=1)
+            if len(m) == 1 and first.count(", ") == 1:  # "Estagiário de Automação, Empresa X"
+                comma = first.split(", ")
+                m = comma if _is_role(comma[0]) != _is_role(comma[1]) else m
             if len(m) == 2 and len(first) < 90:
                 role, company = m[0].strip(), m[1].strip()
             else:
                 role = first
                 company = heads[1] if len(heads) > 1 and len(heads[1]) < 70 else ""
-        used = set(head_lines[:2] if company and len(heads) > 1 and heads[1] == company else head_lines[:1])
+        if company and _is_role(company) and not _is_role(role):  # "Empresa X — Estagiário de Y"
+            role, company = company, role
+        used = set(head_lines[:2] if company and len(heads) > 1 and heads[1] in (company, role) else head_lines[:1])
         used |= {x for x in head_lines if find_range(x) and len(_strip_dates(x)) < 3}  # linha só com datas
         desc = "\n".join(_clean(x) for x in b if x not in used and _clean(x))
         if not (role or company) and not rng:
@@ -405,10 +455,38 @@ def experiences(lines: list[str]) -> list[Experience]:
     return out
 
 
+_TECH_LINE = re.compile(r"^(tecnologias?|stack|technologies|tech stack|ferramentas)\s*:")
+_MONTH_YEAR_END = re.compile(r"(?:(?<![a-z])" + _MONTH_WORD + r"(?:[/ ]\d{4})?\s*(?:-|–|—|a|to)\s*)?(?<![a-z])"
+                             + _MONTH_WORD + r"\s*(?:de\s*)?[/\-. ]?\s*\d{4}\s*$", re.I)
+
+
+def _project_blocks(lines: list[str]) -> list[list[str]]:
+    """Separa projetos mesmo sem linha vazia entre eles (comum em PDF): um projeto novo começa depois da linha
+    "Tecnologias: …" do anterior ou numa linha de título que termina com mês/ano."""
+    out = []
+    for block in _blocks(lines):
+        cur: list[str] = []
+        in_tech = False
+        for line in block:
+            is_tech = bool(_TECH_LINE.match(fold(_clean(line))))
+            # linha de tecnologias quebrada no PDF: continua enquanto a anterior não terminar com ponto
+            after_tech = in_tech and not is_tech and cur[-1].rstrip().endswith(".")
+            titled = (len(cur) > 1 and not _BULLET.match(line) and not is_tech and len(line) < 110
+                      and bool(_MONTH_YEAR_END.search(fold(line))))
+            if cur and (after_tech or titled):
+                out.append(cur)
+                cur, in_tech = [], False
+            cur.append(line)
+            in_tech = in_tech or is_tech
+        if cur:
+            out.append(cur)
+    return out
+
+
 def projects(lines: list[str]) -> list[Project]:
     out = []
-    for b in _blocks(lines):
-        name = _clean(b[0])
+    for b in _project_blocks(lines):
+        name = _strip_dates(_MONTH_YEAR_END.sub("", _clean(b[0])))
         url_m = _URL.search(" ".join(b))
         name = _URL.sub("", name).strip(" -–—|:")
         if not name:
@@ -433,8 +511,38 @@ def list_items(lines: list[str]) -> list[str]:
     return items
 
 
-def parse_resume(text: str) -> ImportResult:
+_HOURS_ITEM = re.compile(r"[^,;()]+\(\s*\d+\s*(?:h|horas|hours)\s*\)", re.I)
+_NOT_COURSE = re.compile(r"^(disponibilidade|availability|idiomas?|languages?)\b")
+
+
+def certification_items(lines: list[str]) -> list[str]:
+    """Um curso por linha; linha que começa em minúscula continua a anterior (quebra do PDF). Idiomas e
+    disponibilidade que dividem a mesma seção ficam de fora."""
+    joined: list[str] = []
+    for raw in lines:
+        line = _clean(raw)
+        if not line:
+            continue
+        if joined and not _BULLET.match(raw) and line[0].islower():
+            joined[-1] += " " + line
+        else:
+            joined.append(line)
+    out = []
+    for line in joined:
+        f = fold(line)
+        first_word = re.split(r"[^a-z]", f, maxsplit=1)[0]
+        if _NOT_COURSE.match(f) or first_word in LANGS and any(w in f for w, _ in LANG_LEVELS):
+            continue
+        timed = _HOURS_ITEM.findall(line)
+        items = [re.sub(r"^\s*(e|and)\s+", "", t) for t in timed] if len(timed) > 1 else re.split(r"\s*;\s*|\s*\|\s*", line)
+        out += [i.strip(" .") for i in items if 1 < len(i.strip(" .")) <= 200]
+    return out
+
+
+def parse_resume(text: str, filename: str = "") -> ImportResult:
     sec = split_sections(text)
+    # O título do currículo ("Estágio em QA…") e o nome do arquivo dizem o foco; sem isso, o app deduz pelo texto.
+    headline = next((x for x in sec.get("header", [])[1:6] if x and not _EMAIL.search(x) and not _URL.search(x)), "")
     techs = technologies(text)
     tech_names = {fold(t.name) for t in techs}
     skills_raw = list_items(sec.get("skills", []))
@@ -447,7 +555,9 @@ def parse_resume(text: str) -> ImportResult:
         skills=soft[:40],
         technologies=techs,
         languages=languages(sec.get("languages", []), text),
-        certifications=list_items(sec.get("certifications", []))[:40],
+        certifications=certification_items(sec.get("certifications", []))[:40],
+        focus=title_focus(f"{re.sub(r'[_.]+', ' ', filename)} {headline.split('|')[0]}"),
+        doc_language="en" if is_mostly_english(text) else "pt",
     )
     found = {"tecnologias": len(data.technologies), "experiencias": len(data.experiences),
              "formacoes": len(data.education), "projetos": len(data.projects), "idiomas": len(data.languages),
@@ -471,4 +581,4 @@ def parse_resume(text: str) -> ImportResult:
 
 
 def import_file(filename: str, content: bytes) -> ImportResult:
-    return parse_resume(extract_text(filename, content))
+    return parse_resume(extract_text(filename, content), filename.rsplit(".", 1)[0])

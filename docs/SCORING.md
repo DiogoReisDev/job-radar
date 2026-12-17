@@ -88,6 +88,15 @@ Cada vaga guarda em `fit_details`: componentes com nota, requisitos atendidos, n
 
 Resultado limitado a 0–100. `expirada` e `link_invalido` **não entram na lista de oportunidades ativas**, independentemente da nota.
 
+## 2.1 Qual currículo enviar (v0.4.0)
+`intel/resume_pick.py`, calculado na leitura (nunca gravado). **Não altera a nota**, que continua vindo do currículo principal. Só compara currículos com arquivo anexado.
+
+- **65% área:** foco do currículo × atividade da vaga. Igual = 1; software × "Desenvolvimento de software" = 0,85; full stack × back/front = 0,75; outras áreas de software = 0,55; RPA × Dados = 0,5; demais = 0,35; vaga fora das áreas (suporte, infra, outra) = 0,3. Conta 70% a área principal e 30% a distribuição completa. Currículo com 2 focos vale 0,95 e com 3 ou mais 0,88: o específico vence o genérico.
+- **35% tecnologias:** obrigatórias (peso 1) e diferenciais (0,4). Usada em experiência ou projeto = 1; só listada = 0,6.
+- **Idioma:** currículo em idioma diferente do anúncio vale metade.
+- **Empate** (diferença ≤ 0,04): fica o principal, e a tela diz quais serviriam quase igual.
+- Foco vazio = deduzido pelo nome da versão ou, sem isso, pelo texto.
+
 ## 3. Ordenação e limite por plataforma
 1. Remove expiradas/inválidas e as descartadas pelo usuário.
 2. Ordena por `compatibilidade × 0,7 + confiabilidade × 0,3` (pesos editáveis), desempate pela data mais recente.

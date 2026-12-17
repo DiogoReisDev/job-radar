@@ -132,6 +132,11 @@ function OppItem({ o, open, setOpen, changed }: { o: OpportunitySummary } & Item
           {o.posted_at ? ` · publicada ${formatDateTime(o.posted_at)}` : " · sem data de publicação"}
         </span>
       </div>
+      {o.resume && (
+        <p className="small resume-line" title={o.resume.reasons.join(" ")}>
+          📄 Enviar: <strong>{o.resume.file_name}</strong>
+        </p>
+      )}
       {o.reason && <p className="small reason">{o.reason}</p>}
       {o.attention.length > 0 && <ul className="small attention">{o.attention.map((a) => <li key={a}>{a}</li>)}</ul>}
       <button type="button" className="link" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : o.id)}>

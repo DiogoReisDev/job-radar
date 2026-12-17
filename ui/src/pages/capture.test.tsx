@@ -30,6 +30,23 @@ describe("CaptureWindow", () => {
     expect(screen.getByText(/✗ Docker/)).toBeTruthy();
   });
 
+  it("indica o currículo para enviar, menos quando a vaga está fora do perfil", async () => {
+    const resume = { resume_id: 2, name: "Backend TESTE", file_name: "CV_Backend_TESTE.pdf", file_path: "C:\\x\\CV.pdf",
+      reasons: ["Foco em Backend, igual à vaga."], tie: false, others: [] };
+    const withPick = state({ preview: { ...state().preview!, resume } });
+    vi.spyOn(api, "captureStart").mockResolvedValue(withPick);
+    vi.spyOn(api, "captureState").mockResolvedValue(withPick);
+    const { unmount } = render(<CaptureWindow />);
+    expect(await screen.findByText("CV_Backend_TESTE.pdf")).toBeTruthy();
+    unmount();
+    const out = state({ preview: { ...state().preview!, resume, blocked: true, blocks: ["Fora (TESTE)."] } });
+    vi.spyOn(api, "captureStart").mockResolvedValue(out);
+    vi.spyOn(api, "captureState").mockResolvedValue(out);
+    render(<CaptureWindow />);
+    expect(await screen.findByText("Fora (TESTE).")).toBeTruthy();
+    expect(screen.queryByText("CV_Backend_TESTE.pdf")).toBeNull();
+  });
+
   it("Salvar envia o link copiado e Ignorar descarta", async () => {
     const withLink = state({ link: "https://www.linkedin.com/jobs/view/1/", preview: { ...state().preview!, source: "linkedin" } });
     vi.spyOn(api, "captureStart").mockResolvedValue(withLink);

@@ -15,6 +15,7 @@ from job_radar.capture.service import CaptureError, CaptureService
 from job_radar.db import intel_repo
 from job_radar.intel.service import IntelService
 from job_radar.pipeline.engine import SearchEngine
+from job_radar.settings.models import ResumeData, ResumeIn
 
 # Formato parecido com o Ctrl+A de uma página de vaga do LinkedIn (menus, vaga, rodapé). Tudo fictício.
 LINKEDIN_LIKE = """Pular para conteúdo principal
@@ -252,3 +253,24 @@ def test_ignored_job_is_remembered_and_flagged_when_copied_again(setup):
     clip.copy(LINKEDIN_LIKE)  # outra vaga: sem aviso
     cap.poll_once()
     assert cap.state()["preview"]["ignored"] is None
+
+
+def test_capture_tells_which_resume_to_send(setup, config):
+    cap, clip, db, eng = setup
+    cap.start()
+    clip.copy(LINKEDIN_LIKE)
+    cap.poll_once()
+    assert cap.state()["preview"]["resume"] is None  # nenhum currículo com arquivo
+    for name, focus in (("Backend TESTE", ["backend"]), ("QA TESTE", ["qa"])):
+        r = config.create_resume(ResumeIn(name=name, data=ResumeData(focus=focus)))
+        config.attach_resume_file(r.id, f"{name}.pdf", b"%PDF-1.4 TESTE")
+    clip.copy(LINKEDIN_LIKE + "\n")
+    cap.poll_once()
+    assert cap.state()["preview"]["resume"]["file_name"] == "Backend TESTE.pdf"
+    clip.copy(GUPY_LIKE)
+    cap.poll_once()
+    assert cap.state()["preview"]["resume"]["file_name"] == "QA TESTE.pdf"
+    # depois de salvar, a ficha e o histórico mostram a mesma indicação
+    saved = cap.save("Estágio em QA TESTE", "Empresa TESTE", "São Paulo, SP", "https://exemplo.invalid/vaga/1")["saved"]
+    detail = eng.intel.detail(saved["opportunity_id"], {})
+    assert detail["resume"]["file_name"] == "QA TESTE.pdf"

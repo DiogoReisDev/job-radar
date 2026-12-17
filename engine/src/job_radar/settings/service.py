@@ -11,6 +11,7 @@ from job_radar.core.logging_setup import set_sensitive_terms
 from job_radar.db import assisted_repo, notify_repo
 from job_radar.db import repositories as repo
 from job_radar.db.connection import Database
+from job_radar.intel.resume_pick import infer_focus
 
 from .defaults import DEFAULT_COMPANIES, DEFAULT_SOURCES
 from .models import (
@@ -19,10 +20,12 @@ from .models import (
     CompanyOut,
     Profile,
     ResumeData,
+    ResumeFile,
     ResumeIn,
     ResumeOut,
     SourceOut,
 )
+from .resume_files import DIR_NAME, ResumeFileError, ResumeFiles
 
 Codec = Callable[[bytes], bytes]
 
@@ -30,6 +33,7 @@ Codec = Callable[[bytes], bytes]
 class ConfigService:
     def __init__(self, db: Database, encrypt: Codec = crypto.protect, decrypt: Codec = crypto.unprotect):
         self.db = db
+        self.files = ResumeFiles(db.path.parent / DIR_NAME)
         self._enc = encrypt
         self._dec = decrypt
 
@@ -54,11 +58,20 @@ class ConfigService:
 
     # ----- currículos -----
     def _resume_out(self, row: sqlite3.Row) -> ResumeOut:
+        data = ResumeData.model_validate_json(self._dec(bytes(row["data"])))
         return ResumeOut(
-            id=row["id"], name=row["name"], is_primary=bool(row["is_primary"]),
-            data=ResumeData.model_validate_json(self._dec(bytes(row["data"]))),
-            created_at=row["created_at"], updated_at=row["updated_at"],
+            id=row["id"], name=row["name"], is_primary=bool(row["is_primary"]), data=data,
+            created_at=row["created_at"], updated_at=row["updated_at"], file=self._file_out(row),
+            inferred_focus=[] if data.focus else infer_focus(row["name"], data),
         )
+
+    def _file_out(self, row: sqlite3.Row) -> ResumeFile | None:
+        if not row["file_name"]:
+            return None
+        path = self.files.path(row["file_name"])
+        exists = path.is_file()
+        return ResumeFile(name=row["file_name"], path=str(path), size=path.stat().st_size if exists else 0,
+                          added_at=row["file_added_at"], missing=not exists)
 
     def list_resumes(self) -> list[ResumeOut]:
         return [self._resume_out(r) for r in repo.resumes_list(self.db)]
@@ -81,7 +94,27 @@ class ConfigService:
         repo.resume_set_primary(self.db, resume_id)
 
     def delete_resume(self, resume_id: int) -> None:
+        current = repo.resume_get(self.db, resume_id)["file_name"]
+        self.files.delete(current)
         repo.resume_delete(self.db, resume_id)
+
+    # ----- arquivo do currículo (pronto para enviar) -----
+    def attach_resume_file(self, resume_id: int, filename: str, content: bytes) -> ResumeOut:
+        current = repo.resume_get(self.db, resume_id)["file_name"]
+        repo.resume_set_file(self.db, resume_id, self.files.save(filename, content, current))
+        return self.get_resume(resume_id)
+
+    def rename_resume_file(self, resume_id: int, filename: str) -> ResumeOut:
+        current = repo.resume_get(self.db, resume_id)["file_name"]
+        if not current:
+            raise ResumeFileError("Este currículo ainda não tem arquivo.")
+        repo.resume_set_file(self.db, resume_id, self.files.rename(current, filename))
+        return self.get_resume(resume_id)
+
+    def remove_resume_file(self, resume_id: int) -> ResumeOut:
+        self.files.delete(repo.resume_get(self.db, resume_id)["file_name"])
+        repo.resume_set_file(self.db, resume_id, "")
+        return self.get_resume(resume_id)
 
     # ----- preferências -----
     def get_settings(self) -> AppSettings:

@@ -39,6 +39,7 @@ O resultado é menos tempo rolando listas e mais tempo nas vagas que realmente c
 | 📋 **Lista principal enxuta** | No máximo 10 vagas por plataforma na lista principal; o resto vai para uma fila secundária, sem sumir. |
 | ✅ **Candidaturas** | Status (enviar, enviada, sem interesse, arquivada) com histórico de datas, link de acompanhamento, observações, contadores, filtros e busca por texto. |
 | 📄 **Currículos** | Várias versões, importando PDF, Word (.docx), OpenDocument (.odt) ou texto. A leitura é feita no seu computador. |
+| 📨 **Qual currículo enviar** | Tem um currículo para cada área? Anexe o arquivo de cada um e o app indica qual mandar em cada vaga, com o motivo. |
 | 🏢 **Empresas que você segue** | O app acha o site de vagas oficial da empresa e avisa num sininho 🔔 quando aparece vaga compatível. |
 | ⏰ **Busca automática** | Com o app aberto, refaz a busca a cada N horas (padrão: 12). |
 | ⧉ **Modo captura** | Para LinkedIn, Gupy, Indeed e outros sites que não permitem robôs: você copia a vaga e vê a nota na hora (explicado abaixo). |
@@ -54,8 +55,8 @@ O resultado é menos tempo rolando listas e mais tempo nas vagas que realmente c
 - **Respeita as plataformas.** Só acessa automaticamente fontes que permitem isso (APIs públicas e páginas liberadas).
   Nas outras, quem abre e copia é você, então o app nunca coloca sua conta em risco.
 - **Nunca se candidata por você.** Você abre o anúncio e se candidata no site. O app só organiza.
-- **Privado de verdade.** Perfil, currículos e observações ficam cifrados no seu computador. Não há servidor, conta
-  nem coleta de dados.
+- **Privado de verdade.** Perfil, currículos e observações ficam cifrados no seu computador (só o PDF que você anexa
+  para enviar fica sem cifra, numa pasta local). Não há servidor, conta nem coleta de dados.
 - **Custo zero.** Sem assinatura e sem IA paga: as notas vêm de regras locais. Chaves de API extras são opcionais.
 
 ## Modo captura
@@ -72,9 +73,11 @@ copia.
 2. No navegador, abra uma vaga que você encontrou.
 3. Clique no texto da vaga e aperte **Ctrl+A** e depois **Ctrl+C** (selecionar tudo e copiar).
 4. Em cerca de um segundo a janelinha mostra a **nota**, os **motivos**, as tecnologias que você **tem** e as que
-   **faltam**, e avisa se a vaga **já está no app** ou se você **já tinha descartado**.
+   **faltam**, **qual currículo enviar** (se você anexou mais de um), e avisa se a vaga **já está no app** ou se você
+   **já tinha descartado**.
 5. Para guardar o link: clique na barra de endereço do navegador e aperte **Ctrl+L** e **Ctrl+C**.
-6. Clique em **Salvar** (a vaga vai para *Candidaturas → Novas*) ou **Ignorar** (descarta sem deixar rastro).
+6. Clique em **Salvar** (a vaga vai para *Candidaturas → Novas*) ou **Ignorar** (se a
+   mesma vaga aparecer de novo, ele avisa).
 
 Dá para abrir dez vagas em abas e passar por elas em poucos minutos: Ctrl+A, Ctrl+C, olhar a nota, salvar ou ignorar,
 próxima aba.
@@ -180,6 +183,8 @@ Nunca compartilhe esse arquivo.
 
 - Perfil, currículos, observações e links de acompanhamento ficam **só no seu computador**, cifrados com a proteção
   de dados do Windows (DPAPI) e ligados ao seu usuário.
+- A exceção são os **arquivos de currículo** (PDF/Word) que você anexa para enviar: ficam na pasta
+  `%LOCALAPPDATA%\JobRadar\curriculos` sem cifra, porque você precisa conseguir anexá-los nos sites.
 - Nenhum dado pessoal é enviado a serviços externos. Os registros (logs) filtram nome, e-mail, telefone e links.
 - O app **não guarda senhas** de plataformas, **não faz login** em sites e **não contorna** CAPTCHA, bloqueios ou
   limites de acesso.

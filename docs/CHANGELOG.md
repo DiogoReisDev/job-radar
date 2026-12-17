@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17 — v0.4.0: vários currículos, com indicação de qual enviar
+- **Arquivo de cada currículo** (tela Currículos → "Arquivo para enviar"): anexar PDF/Word, trocar, renomear, "Mostrar na pasta" (Explorador com o arquivo selecionado) e "Copiar caminho". Os arquivos ficam em `%LOCALAPPDATA%\JobRadar\curriculos`, com o nome de envio e **sem cifra** (precisam ser anexados nos sites); os dados do currículo continuam cifrados no banco. Só PDF/Word de verdade (confere a assinatura), até 5 MB, nome sempre dentro da pasta. Importar de arquivo já guarda o PDF/Word. Excluir o currículo apaga o arquivo.
+- **Indicação de qual enviar:** na lista ("📄 Enviar: …"), na ficha e na janelinha de captura, com o motivo. Regras locais em `intel/resume_pick.py` (ver SCORING): foco do currículo × área da vaga, tecnologias que ele mostra em uso e idioma do anúncio. Só entram currículos com arquivo. Não muda a nota.
+- Campos novos no currículo: **Foco** (vazio = deduzido pelo nome/texto) e **Idioma do arquivo**. Migração 0009 (`file_name`, `file_added_at`).
+- **Importação corrigida:** "Empresa — Cargo" não troca mais os dois; projetos são separados mesmo sem linha vazia no PDF; cursos não são mais cortados na vírgula; nome repetido no topo da página, "Key Projects", "Native Portuguese" e "expected graduation" reconhecidos.
+- "Estágio em Dados", "Análise de Dados" e parecidos agora são reconhecidos como área de Dados (`fit.RULES_VERSION` 6: notas recalculadas na próxima leitura).
+- Janelinha de captura um pouco mais alta (720 px). 286 testes Python + 41 UI; telas conferidas no navegador interno com currículos e vagas de TESTE.
+
 ## 2026-12-12 — v0.3.1: Outras plataformas mais enxuta, buscas abertas, ignoradas lembradas
 - **Links de busca:** um link por cargo. O local é escolhido uma vez (botões Barueri / Osasco / São Paulo / Remoto, conforme o Perfil) em vez de 4 links por linha; os 8 primeiros cargos aparecem e o resto fica em "Mostrar todos". LinkedIn (`distance=25`, ~40 km) e Indeed (`radius=50`) já incluem as cidades vizinhas na busca por cidade (Indeed conferido no navegador; LinkedIn só no formato, pede login). Texto da tela explica que cada link abre uma lista de vagas e como usar com o modo captura.
 - **"✓ aberta hoje às HH:MM"** ao lado de cada busca aberta, com contador "N de M buscas abertas"; a marca some depois de 7 dias (tabela `assisted_opened`, `POST /api/assisted/opened`, migração 0008).

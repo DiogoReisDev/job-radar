@@ -21,6 +21,7 @@ O programa vai para `%LOCALAPPDATA%\Programs\Job Radar` (só para o seu usuário
 | Pasta/arquivo | O que é |
 |---|---|
 | `jobradar.db` | Banco (perfil e currículos cifrados com DPAPI, vagas, histórico, candidaturas) |
+| `curriculos\` | PDF/Word de cada currículo, prontos para anexar nas candidaturas (sem cifra) |
 | `backups\` | Cópia automática antes de cada migração do banco |
 | `logs\` | Registros do app (sem dados do currículo) |
 | `cache\` | Cache temporário (pode ser apagado) |

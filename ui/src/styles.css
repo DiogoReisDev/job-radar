@@ -281,3 +281,16 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 .link-cell { margin-right: 12px; white-space: nowrap; }
 .opened { color: var(--ok); }
 .link-button { background: none; border: none; color: var(--accent); cursor: pointer; padding: 6px 0; }
+
+/* currículo indicado para enviar */
+.resume-pick { border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-soft);
+  padding: .55rem .75rem; margin-bottom: .6rem; display: flex; flex-direction: column; gap: .3rem; }
+.capture .resume-pick { margin-bottom: 0; }
+.resume-pick ul { margin: 0; padding-left: 1.1rem; }
+.resume-file { overflow-wrap: anywhere; }
+.resume-line { margin: .15rem 0; }
+.file-card { display: flex; flex-direction: column; gap: .5rem; }
+.file-name { display: flex; align-items: flex-end; gap: .5rem; }
+.file-name .field { flex: 1; margin: 0; }
+.file-name > .muted { padding-bottom: .5rem; }
+.list-pane .nav-item { overflow-wrap: anywhere; }

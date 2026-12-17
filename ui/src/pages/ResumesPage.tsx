@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { Education, Experience, Language, Project, ResumeImportOut, ResumeIn, ResumeOut, Technology } from "../api/types";
 import { emptyResumeData } from "../api/types";
-import { Select, TagInput, TextField } from "../components/fields";
+import { CheckboxGroup, Select, TagInput, TextField } from "../components/fields";
 import { ListEditor } from "../components/ListEditor";
+import { ResumeFileActions } from "../components/ResumePick";
 import { SaveBar } from "../components/SaveBar";
 import { useEditable } from "../components/useEditable";
-import { DEGREE, EDU_STATUS, LANG_LEVEL, TECH_LEVEL } from "../labels";
+import { DEGREE, DOC_LANGUAGE, EDU_STATUS, LANG_LEVEL, RESUME_FOCUS, TECH_LEVEL } from "../labels";
 import { confirmLeave } from "../unsaved";
 
 export function ResumesPage() {
@@ -61,7 +62,8 @@ export function ResumesPage() {
       <h1>Currículos</h1>
       <p className="muted">
         Cadastre só o que você realmente tem. O Job Radar nunca presume conhecimento que não está aqui. A versão
-        principal é a usada na avaliação das vagas.
+        principal é a usada na nota das vagas. Tem mais de um currículo? Anexe o arquivo de cada um: em cada vaga o app
+        indica qual enviar.
       </p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="split">
@@ -72,7 +74,8 @@ export function ResumesPage() {
               <li key={r.id}>
                 <button type="button" className={r.id === selected ? "nav-item active" : "nav-item"}
                   onClick={() => confirmLeave() && setSelected(r.id)}>
-                  {r.name} {r.is_primary && <span className="badge">principal</span>}
+                  {r.name} {r.is_primary && <span className="badge">principal</span>}{" "}
+                  {r.file && !r.file.missing && <span title="Com arquivo para enviar">📄</span>}
                 </button>
               </li>
             ))}
@@ -85,7 +88,8 @@ export function ResumesPage() {
               aria-label="Arquivo do currículo"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); }} />
             <small className="help">PDF, Word (.docx), OpenDocument (.odt) ou texto. Lido aqui no computador,
-              sem enviar para nenhum serviço. Vira uma versão nova para você conferir.</small>
+              sem enviar para nenhum serviço. Vira uma versão nova para você conferir, e o PDF ou Word já fica
+              guardado para envio.</small>
             <button type="button" className="ghost" onClick={() => void create()}>Novo currículo em branco</button>
             {selected !== null && list && (
               <button type="button" className="ghost" onClick={() => void create(list.find((r) => r.id === selected))}>
@@ -139,6 +143,59 @@ function toBase64(file: File): Promise<string> {
   });
 }
 
+/** Arquivo que o usuário envia nas candidaturas: anexar, renomear, achar na pasta. Salva na hora. */
+export function FileCard({ resume, onChanged }: { resume: ResumeOut; onChanged: () => Promise<void> | void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const file = resume.file;
+  const stem = file ? file.name.replace(/\.[^.]+$/, "") : "";
+  const ext = file ? file.name.slice(stem.length) : "";
+  const [name, setName] = useState(stem);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setName(stem), [stem]);
+
+  const act = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(null);
+    try { await fn(); await onChanged(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  };
+  const attach = (f: File) => act(async () => {
+    if (f.size > 5 * 1024 * 1024) throw new Error("Arquivo maior que 5 MB.");
+    await api.attachResumeFile(resume.id, f.name, await toBase64(f));
+  });
+
+  return (
+    <section className="card file-card" aria-label="Arquivo para enviar">
+      <h2>Arquivo para enviar</h2>
+      {error && <p className="error" role="alert">{error}</p>}
+      {!file && <p className="muted small">Nenhum arquivo ainda. Anexe o PDF ou Word deste currículo para o app indicar
+        em quais vagas enviar.</p>}
+      {file?.missing && <p className="error">O arquivo {file.name} não está mais na pasta do app. Anexe de novo.</p>}
+      {file && !file.missing && (
+        <>
+          <div className="file-name">
+            <TextField label="Nome do arquivo (é o que o recrutador vê)" value={name} onChange={setName} />
+            <span className="muted">{ext}</span>
+            <button type="button" disabled={busy || !name.trim() || name.trim() === stem}
+              onClick={() => void act(() => api.renameResumeFile(resume.id, name))}>Renomear</button>
+          </div>
+          <ResumeFileActions resumeId={resume.id} path={file.path} />
+          <small className="help">Este arquivo fica na pasta do app sem cifra, para você conseguir anexar nos sites.</small>
+        </>
+      )}
+      <div className="actions">
+        <button type="button" className={file && !file.missing ? "ghost" : "primary"} disabled={busy}
+          onClick={() => input.current?.click()}>{file ? "Trocar arquivo" : "Anexar PDF ou Word"}</button>
+        {file && <button type="button" className="ghost danger" disabled={busy}
+          onClick={() => window.confirm(`Tirar o arquivo ${file.name} da pasta do app?`)
+            && void act(() => api.removeResumeFile(resume.id))}>Remover arquivo</button>}
+      </div>
+      <input ref={input} type="file" hidden accept=".pdf,.docx,.doc,.odt" aria-label="Arquivo para enviar deste currículo"
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void attach(f); }} />
+    </section>
+  );
+}
+
 function ResumeEditor({ resume, onChanged }: { resume: ResumeOut; onChanged: (select?: number | null) => Promise<void> }) {
   const ed = useEditable<ResumeIn>(
     async () => ({ name: resume.name, data: resume.data }),
@@ -153,13 +210,14 @@ function ResumeEditor({ resume, onChanged }: { resume: ResumeOut; onChanged: (se
   const set = (patch: Partial<ResumeIn["data"]>) => ed.setDraft({ ...r, data: { ...r.data, ...patch } });
 
   const remove = async () => {
-    if (!window.confirm(`Excluir o currículo "${resume.name}"? Isso não pode ser desfeito.`)) return;
+    if (!window.confirm(`Excluir o currículo "${resume.name}"${resume.file ? " e o arquivo dele" : ""}? Isso não pode ser desfeito.`)) return;
     await api.deleteResume(resume.id);
     await onChanged(null);
   };
 
   return (
     <div className="editor">
+      <FileCard resume={resume} onChanged={() => onChanged(resume.id)} />
       <section className="card">
         <div className="list-head">
           <h2>{resume.is_primary ? "Versão principal" : "Versão alternativa"}</h2>
@@ -174,6 +232,15 @@ function ResumeEditor({ resume, onChanged }: { resume: ResumeOut; onChanged: (se
         </div>
         <TextField label="Nome desta versão" value={r.name} onChange={(name) => ed.setDraft({ ...r, name })}
           placeholder="Ex.: Backend, QA, RPA" />
+        <CheckboxGroup label="Foco deste currículo" options={RESUME_FOCUS} value={r.data.focus}
+          onChange={(focus) => set({ focus })}
+          help={r.data.focus.length > 0
+            ? "Usado para indicar em quais vagas enviar este currículo. Marque só o que ele destaca."
+            : `Nada marcado: o app deduz pelo texto (${resume.inferred_focus.map((f) => RESUME_FOCUS[f]).join(", ")
+              || "nenhuma área clara"}). Marcar deixa a indicação mais certeira.`} />
+        <Select label="Idioma do arquivo" options={DOC_LANGUAGE} value={r.data.doc_language}
+          onChange={(doc_language) => set({ doc_language })}
+          help="Anúncio em inglês recebe a indicação do currículo em inglês, se houver." />
         <TextField label="Resumo profissional" multiline value={r.data.summary} onChange={(summary) => set({ summary })} />
       </section>
 

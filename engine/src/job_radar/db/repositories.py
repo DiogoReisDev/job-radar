@@ -52,10 +52,12 @@ def profile_put(db: Database, blob: bytes) -> str:
 
 # ---------- resume_versions ----------
 
+_RESUME_COLS = "id, name, is_primary, data, created_at, updated_at, file_name, file_added_at"
+
 def resumes_list(db: Database) -> list[sqlite3.Row]:
     with db.read() as c:
         return c.execute(
-            "SELECT id, name, is_primary, data, created_at, updated_at FROM resume_versions "
+            f"SELECT {_RESUME_COLS} FROM resume_versions "
             "ORDER BY is_primary DESC, name COLLATE NOCASE"
         ).fetchall()
 
@@ -63,7 +65,7 @@ def resumes_list(db: Database) -> list[sqlite3.Row]:
 def resume_get(db: Database, resume_id: int) -> sqlite3.Row:
     with db.read() as c:
         row = c.execute(
-            "SELECT id, name, is_primary, data, created_at, updated_at FROM resume_versions WHERE id = ?",
+            f"SELECT {_RESUME_COLS} FROM resume_versions WHERE id = ?",
             (resume_id,),
         ).fetchone()
     if not row:
@@ -88,6 +90,15 @@ def resume_update(db: Database, resume_id: int, name: str, blob: bytes) -> None:
             "UPDATE resume_versions SET name = ?, data = ?, updated_at = ? WHERE id = ?",
             (name, blob, now_iso(), resume_id),
         )
+        if cur.rowcount == 0:
+            raise NotFound(f"Currículo {resume_id} não encontrado.")
+
+
+def resume_set_file(db: Database, resume_id: int, file_name: str) -> None:
+    """`file_name` vazio = tirar o arquivo. Não mexe em `updated_at` (o conteúdo do currículo não mudou)."""
+    with db.tx() as c:
+        cur = c.execute("UPDATE resume_versions SET file_name = ?, file_added_at = ? WHERE id = ?",
+                        (file_name, now_iso() if file_name else None, resume_id))
         if cur.rowcount == 0:
             raise NotFound(f"Currículo {resume_id} não encontrado.")
 

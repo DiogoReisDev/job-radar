@@ -115,3 +115,44 @@ def test_import_resume_rejects_bad_file(client, auth):
     assert r.status_code == 400 and "Word antigo" in r.json()["detail"]
     r = client.post("/api/resumes/import", json={"filename": "cv.txt", "content_b64": "@@@"}, headers=auth)
     assert r.status_code == 400
+
+
+def test_resume_file_routes(config, caplog):
+    """Anexar, renomear, mostrar na pasta e remover; o nome do arquivo não vai para o log."""
+    import base64
+    import logging
+
+    shown = []
+    app = create_app(config, "segredo-teste", show_file=lambda p: shown.append(p) or True)
+    c = TestClient(app, headers={TOKEN_HEADER: "segredo-teste"})
+    body = {"filename": "Fulano_TESTE_QA.pdf", "content_b64": base64.b64encode(b"%PDF-1.4 TESTE").decode()}
+    with caplog.at_level(logging.DEBUG):
+        rid = c.post("/api/resumes", json={"name": "QA TESTE"}).json()["id"]
+        assert c.post(f"/api/resumes/{rid}/file/show").status_code == 400  # ainda sem arquivo
+        r = c.put(f"/api/resumes/{rid}/file", json=body)
+        assert r.status_code == 200 and r.json()["file"]["name"] == "Fulano_TESTE_QA.pdf"
+        assert c.post(f"/api/resumes/{rid}/file/show").json() == {"shown": True}
+        assert shown[0].read_bytes() == b"%PDF-1.4 TESTE"
+        renamed = c.post(f"/api/resumes/{rid}/file/name", json={"filename": "Outro TESTE"}).json()
+        assert renamed["file"]["name"] == "Outro TESTE.pdf"
+        assert c.delete(f"/api/resumes/{rid}/file").json()["file"] is None
+    assert "Fulano_TESTE" not in "\n".join(r.getMessage() for r in caplog.records if r.name.startswith("job_radar"))
+    assert c.put(f"/api/resumes/{rid}/file", json={**body, "filename": "x.exe"}).status_code == 400
+    assert c.put("/api/resumes/999/file", json=body).status_code == 404
+
+
+def test_import_docx_keeps_the_file_for_sending(config):
+    import base64
+    import io
+    import zipfile
+
+    w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        text = "Currículo TESTE com Python. " * 5
+        z.writestr("word/document.xml", f'<w:document xmlns:w="{w}"><w:body><w:p><w:r><w:t>{text}</w:t></w:r></w:p>'
+                                        "</w:body></w:document>")
+    c = TestClient(create_app(config, "segredo-teste"), headers={TOKEN_HEADER: "segredo-teste"})
+    r = c.post("/api/resumes/import", json={"filename": "CV_TESTE.docx",
+                                            "content_b64": base64.b64encode(buf.getvalue()).decode()})
+    assert r.status_code == 201 and r.json()["resume"]["file"]["name"] == "CV_TESTE.docx"

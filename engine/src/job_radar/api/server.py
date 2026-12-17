@@ -25,9 +25,10 @@ from job_radar.capture.service import CaptureService
 from job_radar.connectors.discovery import BoardDiscovery, DiscoveryError
 from job_radar.connectors.queries import keyword_queries, search_terms
 from job_radar.core.crypto import CryptoError
+from job_radar.core.shell import show_in_folder
 from job_radar.db.repositories import NotFound
 from job_radar.pipeline.engine import EngineError, SearchEngine, default_http
-from job_radar.settings import resume_import
+from job_radar.settings import resume_files, resume_import
 from job_radar.settings.defaults import SUGGESTED_BOARDS
 from job_radar.settings.models import (
     SUGGESTED_SEARCH_TERMS,
@@ -76,6 +77,10 @@ class ResumeImportOut(BaseModel):
     found: dict[str, int]
 
 
+class ResumeFileNameIn(BaseModel):
+    filename: str = Field(min_length=1, max_length=200)
+
+
 class NotificationsReadIn(BaseModel):
     ids: list[int] | None = None  # vazio/None = marcar todos
 
@@ -84,9 +89,17 @@ class EnabledIn(BaseModel):
     enabled: bool
 
 
+def _decode_file(body: ResumeImportIn) -> bytes:
+    try:
+        return base64.b64decode(body.content_b64, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise resume_import.ResumeImportError("Arquivo inválido.") from exc
+
+
 def create_app(config: ConfigService, token: str, static_dir: Path | None = None,
                engine: SearchEngine | None = None, tracking: TrackingService | None = None,
-               open_capture_window: Callable[[Callable[[], None]], None] | None = None) -> FastAPI:
+               open_capture_window: Callable[[Callable[[], None]], None] | None = None,
+               show_file: Callable[[Path], bool] = show_in_folder) -> FastAPI:
     app = FastAPI(title="Job Radar", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
@@ -106,6 +119,10 @@ def create_app(config: ConfigService, token: str, static_dir: Path | None = None
 
     @app.exception_handler(resume_import.ResumeImportError)
     async def _resume_import(_req: Request, exc: resume_import.ResumeImportError):
+        return JSONResponse({"detail": str(exc)}, status_code=400)
+
+    @app.exception_handler(resume_files.ResumeFileError)
+    async def _resume_file(_req: Request, exc: resume_files.ResumeFileError):
         return JSONResponse({"detail": str(exc)}, status_code=400)
 
     @app.exception_handler(NotFound)
@@ -191,14 +208,17 @@ def create_app(config: ConfigService, token: str, static_dir: Path | None = None
 
     @api.post("/resumes/import", response_model=ResumeImportOut, status_code=201)
     def import_resume(body: ResumeImportIn) -> ResumeImportOut:
-        """Lê o arquivo (só regras locais) e grava como uma versão nova, para o usuário conferir e ajustar."""
-        try:
-            content = base64.b64decode(body.content_b64, validate=True)
-        except (binascii.Error, ValueError) as exc:
-            raise resume_import.ResumeImportError("Arquivo inválido.") from exc
+        """Lê o arquivo (só regras locais) e grava como uma versão nova, para o usuário conferir e ajustar.
+        PDF e Word também ficam guardados como o arquivo de envio dessa versão."""
+        content = _decode_file(body)
         result = resume_import.import_file(body.filename, content)
-        name = (Path(body.filename).stem.strip() or "Currículo importado")[:80]
+        name = (Path(body.filename).stem.replace("_", " ").strip() or "Currículo importado")[:80]
         saved = config.create_resume(ResumeIn(name=name, data=result.data))
+        if resume_files.attachable(body.filename):
+            try:
+                saved = config.attach_resume_file(saved.id, body.filename, content)
+            except resume_files.ResumeFileError as exc:
+                result.warnings.append(f"O currículo foi lido, mas o arquivo não foi guardado para envio: {exc}")
         log.info("Currículo importado de arquivo %s (%s)", Path(body.filename).suffix.lower(),
                  ", ".join(f"{k}={v}" for k, v in result.found.items()))  # só contagens; nunca o conteúdo
         return ResumeImportOut(resume=saved, warnings=result.warnings, found=result.found)
@@ -214,6 +234,27 @@ def create_app(config: ConfigService, token: str, static_dir: Path | None = None
     @api.delete("/resumes/{resume_id}", status_code=204)
     def delete_resume(resume_id: int) -> None:
         config.delete_resume(resume_id)
+
+    @api.put("/resumes/{resume_id}/file", response_model=ResumeOut)
+    def attach_file(resume_id: int, body: ResumeImportIn) -> ResumeOut:
+        """Guarda (ou troca) o arquivo que o usuário vai enviar com este currículo. Não mexe nos dados cadastrados."""
+        return config.attach_resume_file(resume_id, body.filename, _decode_file(body))
+
+    @api.post("/resumes/{resume_id}/file/name", response_model=ResumeOut)
+    def rename_file(resume_id: int, body: ResumeFileNameIn) -> ResumeOut:
+        return config.rename_resume_file(resume_id, body.filename)
+
+    @api.delete("/resumes/{resume_id}/file", response_model=ResumeOut)
+    def remove_file(resume_id: int) -> ResumeOut:
+        return config.remove_resume_file(resume_id)
+
+    @api.post("/resumes/{resume_id}/file/show")
+    def show_resume_file(resume_id: int) -> dict:
+        """Abre a pasta no Explorador com o arquivo selecionado, pronto para arrastar ou anexar."""
+        file = config.get_resume(resume_id).file
+        if file is None or file.missing:
+            raise resume_files.ResumeFileError("O arquivo não está na pasta. Anexe de novo na tela Currículos.")
+        return {"shown": show_file(Path(file.path))}
 
     # preferências
     @api.get("/settings", response_model=AppSettings)

@@ -20,7 +20,7 @@ from .classify import CATEGORY_LABEL, INFRA_LIKE, classify
 from .keywords import canonical, contains, fold
 
 # Mude ao alterar as regras de nota/classificação: as notas já gravadas são recalculadas na próxima leitura.
-RULES_VERSION = 5  # 5: seção do perfil vazia = sem preferência (perfil novo em branco)
+RULES_VERSION = 6  # 5: seção do perfil vazia = sem preferência; 6: "Estágio em Dados" é reconhecido como Dados
 
 WEIGHTS = {"area": 25, "techs": 20, "seniority": 15, "place": 15, "differentials": 8, "education": 7,
            "language": 5, "contract": 5}

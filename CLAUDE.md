@@ -4,7 +4,7 @@ Guia de entrada do projeto. **Leia este arquivo inteiro antes de mexer em qualqu
 
 ## ▶ ONDE PARAMOS (atualizar ao fim de toda etapa/sessão)
 
-- **Data:** 2026-12-12
+- **Data:** 2026-12-17
 - **Etapa 1:** concluída; D1–D9 aprovadas pelo autor.
 - **Etapa 2 (fundação): concluída.** Janela, perfil, currículos, preferências, fontes, empresas, .exe.
 - **Etapa 3 (motor de busca): concluída.** Cliente HTTP central, contrato de conectores, fila persistente, fontes concorrentes e isoladas, progresso ao vivo (SSE), pausar/continuar/interromper/limpar, recuperação após fechamento. Testado com conectores FICTÍCIOS (`JOBRADAR_DEMO=1`). 57 testes Python + 9 UI (após o perfil real); .exe com teste de fumaça OK; fluxo conferido no navegador interno.
@@ -27,7 +27,8 @@ Guia de entrada do projeto. **Leia este arquivo inteiro antes de mexer em qualqu
 - **12/12: v0.3.0.** **Modo captura** (telinha sempre por cima: o usuário copia a vaga com Ctrl+A/Ctrl+C e vê a nota; Ctrl+L/Ctrl+C traz o link; nada salvo sem clicar em Salvar; `capture/`, `api/capture.py`, `CaptureWindow.tsx`). **Perfil novo em branco** com guia (seção vazia = sem preferência; regras v5) e sugestões de cargos; o perfil já salvo do autor não muda. **Publicado no GitHub (público):** github.com/DiogoReisDev/job-radar, histórico novo, licença MIT, docs sem dados pessoais. 258 testes Python + 33 UI. Instalada por cima no PC dele.
 - **12/12: v0.3.1.** Outras plataformas: um link por cargo com escolha de local (LinkedIn/Indeed com raio), 8 cargos + "Mostrar todos", marca "✓ aberta" por 7 dias; Ignorar da captura lembra a vaga e avisa se voltar; captura acha a vaga aberta na página de busca (lista + detalhe). Migração 0008. 261 testes Python + 35 UI. Instalada por cima no PC dele (não enviada ao GitHub ainda).
 - **12/12: vídeo de apresentação feito (fora do repositório):** `%USERPROFILE%\Desktop\job-radar-video` (`entrega/`: vídeo 1:26 com voz-guia do Windows, versão só com música, roteiro com marcações, texto do LinkedIn, capa; `tools/` refaz tudo: capturar.py, tts.ps1, timeline.py, musica.py, render.py). Telas em modo demonstração [TESTE] + site de vagas fictício; música gerada por código. Pendente do autor: gravar a narração (ou voz de IA) e, se quiser, mandar para eu reencaixar. **Versão pessoal** (pedido dele: tom de conversa com a rede do LinkedIn, 1ª pessoa, 1:38) em `entrega/pessoal/` (`JR_VAR=pessoal` nos scripts; roteiro em `tools/roteiro_pessoal.json`, voz-guia masculina Daniel via `tools/tts_daniel.ps1`). A versão "anúncio" fica guardada para um vídeo maior depois. Trilha da versão pessoal: **pop animado** (escolha dele, `tools/musica2.py pop`, mais baixa a pedido: `tools/final_pessoal.py`); lo-fi e acústico ficaram em `entrega/pessoal/musicas/`. **Narração dele (ElevenLabs, voz clonada) sincronizada em 12/12:** `entrega/pessoal/JobRadar-pessoal (sua voz).mp4` (1:40); refazer: `tools/cortar_voz.py` (corta o mp3 nas 29 frases; conferir os cortes do começo) → `JR_VAR=pessoal JR_AUD=pessoal_eleven` timeline.py, render.py, musica2.py pop, final_pessoal.py.
-- **17/12: atenção, existem DOIS bancos.** O app do Claude enxerga uma cópia própria de `%LOCALAPPDATA%\JobRadar` (parada em 07/12, v1); o banco que o app instalado usa só aparece por um processo fora dele (painel Terminal, `run_in_terminal`). O currículo importado em 07/12 foi para a cópia; o autor importou o dele pelo app em 12/12. Em 17/12 foi criada uma versão nova e principal do currículo no banco certo (backup antes, versão antiga mantida). Problema visto: a importação de arquivo trocou empresa e cargo, juntou todos os projetos em um e quebrou os cursos em pedaços (`settings/resume_import.py`, a melhorar).
+- **17/12: atenção, existem DOIS bancos.** O app do Claude enxerga uma cópia própria de `%LOCALAPPDATA%\JobRadar` (parada em 07/12, v1); o banco que o app instalado usa só aparece por um processo fora dele (painel Terminal, `run_in_terminal`). O currículo importado em 07/12 foi para a cópia; o autor importou o dele pelo app em 12/12. Em 17/12 foi criada uma versão nova e principal do currículo no banco certo (backup antes, versão antiga mantida). Problema visto: a importação de arquivo trocou empresa e cargo, juntou todos os projetos em um e quebrou os cursos em pedaços (corrigido na v0.4.0).
+- **17/12: v0.4.0.** Vários currículos com **arquivo para enviar** (`<dados>/curriculos`, sem cifra; `settings/resume_files.py`, `core/shell.py`) e **indicação de qual enviar** na lista, na ficha e na captura (`intel/resume_pick.py`, `components/ResumePick.tsx`; regras em SCORING §2.1; não muda a nota). Campos Foco e Idioma do arquivo; migração 0009; importador de currículo corrigido (os defeitos citados acima); "Estágio em Dados" reconhecido (regras v6). 286 testes Python + 41 UI. Não enviada ao GitHub ainda.
 - **Próximo passo:** o autor pôr `SEARCH_API_KEY` (Brave, opcional, crédito grátis mensal) no `.env` → teste real do buscador e registrar em PLATFORMS. Melhorar a extração = ampliar regras/dicionários com exemplos reais em que a regra errou. Para usar o app: rodar o instalador (`docs/INSTALL.md`).
 
 ## Ao iniciar uma sessão nova
@@ -72,10 +73,10 @@ job-radar/
 │  ├─ src/job_radar/
 │  │  ├─ __main__.py          ✅ CLI: abrir app, --smoke-test, serve, info
 │  │  ├─ app.py               ✅ bootstrap (pastas, .env, logs, banco, seed) + API em thread + janela pywebview
-│  │  ├─ core/                ✅ paths, config (.env), logging_setup (filtro de dados pessoais), crypto (DPAPI)
+│  │  ├─ core/                ✅ paths, config (.env), logging_setup (filtro de dados pessoais), crypto (DPAPI), shell (abrir a pasta no Explorador)
 │  │  ├─ db/                  ✅ connection, migrate (backup + transação), repositories (configuração), run_repo (execução),
-│  │  │                          intel_repo (oportunidades, caches, índice FTS), tracking_repo (candidaturas, bloqueios), notify_repo (avisos), assisted_repo (buscas abertas, vagas ignoradas na captura), migrations/0001…0008
-│  │  ├─ settings/            ✅ models (pydantic), defaults (fontes/empresas iniciais), service (ConfigService), resume_import (ler currículo de arquivo)
+│  │  │                          intel_repo (oportunidades, caches, índice FTS), tracking_repo (candidaturas, bloqueios), notify_repo (avisos), assisted_repo (buscas abertas, vagas ignoradas na captura), migrations/0001…0009
+│  │  ├─ settings/            ✅ models (pydantic), defaults (fontes/empresas iniciais), service (ConfigService), resume_import (ler currículo de arquivo), resume_files (PDF/Word para enviar)
 │  │  ├─ api/                 ✅ server.py (rotas + token), search.py (busca + SSE), tracking.py (ficha, status, candidaturas), assisted.py, capture.py (modo captura)
 │  │  ├─ net/                 ✅ http.py (limite por site, robots, novas tentativas, bloqueio, cache ETag), errors.py
 │  │  ├─ pipeline/            ✅ engine.py (SearchEngine: fila, concorrência, pausa/retomada/interrupção)
@@ -84,7 +85,7 @@ job-radar/
 │  │  │                          discovery.py (achar/verificar quadros)
 │  │  ├─ capture/             ✅ clipboard.py (área de transferência via ctypes), parse.py (cargo/empresa/local do texto copiado), service.py (CaptureService: analisa sem gravar, salva no clique)
 │  │  ├─ assisted/            ✅ links.py (links de busca das plataformas assistidas), importer.py (Importar vaga + versão oficial)
-│  │  ├─ intel/               ✅ keywords, normalize, dedupe, classify, fit, reliability, liveness, ranking, service (IntelService), alerts (avisos de empresas seguidas)
+│  │  ├─ intel/               ✅ keywords, normalize, dedupe, classify, fit, reliability, liveness, ranking, service (IntelService), alerts (avisos de empresas seguidas), resume_pick (qual currículo enviar)
 │  │  └─ tracking/            ✅ models (entradas da API), service (TrackingService: status, candidatura, contadores, filtros, exclusão, bloqueios)
 │  └─ tests/                  ✅ unit/, integration/, data/vagas_rotuladas.json (dados TESTE)
 ├─ ui/                        ✅ React 19 + TS + Vite 8
@@ -236,6 +237,12 @@ cd ..\ui; npm install; npm run build
 - Outras plataformas: um link por cargo com o local escolhido uma vez (não cargo × cidade); cada link é uma busca (lista de vagas), então Ignorar uma vaga não apaga a busca: a vaga é lembrada à parte (`capture_ignored`).
 - Perfil padrão em branco para o app poder ser usado por outras pessoas; seção vazia = sem preferência (não "recusa tudo"). Preferências mantêm os padrões.
 - Publicado no GitHub público por decisão do autor: o GitHub recebeu um histórico novo (um commit inicial) com documentos sem dados pessoais; o histórico completo ficou só no PC (ramo `historico-completo`). Commits com o e-mail privado do GitHub. Licença MIT.
+
+**Decisões (v0.4.0, 17/12/2026):**
+- Arquivo de currículo sem cifra por decisão de uso (o autor quer pegar o arquivo e anexar); o resto segue cifrado.
+- Só currículo com arquivo entra na indicação; versões antigas sem arquivo não atrapalham.
+- A indicação não muda a nota: a nota diz se a vaga combina com a pessoa; a indicação diz qual papel mandar.
+- Indicação calculada na leitura, nunca gravada: trocar foco ou arquivo vale na hora, sem recalcular vagas.
 
 **Decisões de implementação (Etapa 5):**
 - Sem linha em `tracking` = "nova"; "nova" também é o "reconsiderar" (apaga o acompanhamento, mantém o histórico de status, libera o bloqueio).

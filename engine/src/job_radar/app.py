@@ -116,7 +116,7 @@ def run_desktop(smoke_test: bool = False, data_root: Path | None = None) -> int:
             except Exception:  # noqa: BLE001 - janela já fechada: cria outra
                 capture_win.pop("w", None)
         win = webview.create_window("Job Radar — captura", base + "/?view=capture", js_api=bridge, width=380,
-                                    height=600, min_size=(340, 420), on_top=True, x=40, y=60)
+                                    height=720, min_size=(340, 420), on_top=True, x=40, y=60)
 
         def closed() -> None:
             capture_win.pop("w", None)

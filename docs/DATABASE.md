@@ -26,7 +26,7 @@ Migrações: arquivos `engine/src/job_radar/db/migrations/NNNN_descricao.sql`, v
 ### Configuração
 - **settings** (`key` PK, `value` JSON, `updated_at`) — limites, pontuação mínima, faixas de nota, vagas por plataforma (padrão 10), cache TTL etc.
 - **profile** (`id`=1, `data` JSON cifrado, `updated_at`) — dados pessoais/profissionais, localizações, modalidades, contratos, senioridades, salário mínimo, áreas prioritárias, palavras positivas/negativas.
-- **resume_versions** (`id`, `name`, `is_primary`, `data` JSON cifrado: experiência, formação, projetos, competências, tecnologias com nível declarado, idiomas; `created_at`, `updated_at`).
+- **resume_versions** (`id`, `name`, `is_primary`, `data` JSON cifrado: experiência, formação, projetos, competências, tecnologias com nível declarado, idiomas, foco e idioma do arquivo; `created_at`, `updated_at`; 0009: `file_name`, `file_added_at`). O arquivo em si (PDF/Word para enviar) fica em `curriculos/`, sem cifra; `file_name` vazio = sem arquivo.
 - **sources** (`id` texto PK = id do conector, `enabled`, `tier`, `mode` auto/assisted/manual, `config` JSON, `last_ok_at`, `last_error`).
 - **company_boards** (`id`, `company`, `ats` gupy/greenhouse/lever/ashby/workday/…/`site`, `board_token_or_url`, `enabled`, `verified_at`) — lista editável de páginas de carreira.
 

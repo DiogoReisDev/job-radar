@@ -100,6 +100,11 @@ export const api = {
     request<ResumeImportOut>("POST", "/resumes/import", { filename, content_b64: contentB64 }),
   updateResume: (id: number, r: ResumeIn) => request<ResumeOut>("PUT", `/resumes/${id}`, r),
   setPrimaryResume: (id: number) => request<void>("POST", `/resumes/${id}/primary`),
+  attachResumeFile: (id: number, filename: string, contentB64: string) =>
+    request<ResumeOut>("PUT", `/resumes/${id}/file`, { filename, content_b64: contentB64 }),
+  renameResumeFile: (id: number, filename: string) => request<ResumeOut>("POST", `/resumes/${id}/file/name`, { filename }),
+  removeResumeFile: (id: number) => request<ResumeOut>("DELETE", `/resumes/${id}/file`),
+  showResumeFile: (id: number) => request<{ shown: boolean }>("POST", `/resumes/${id}/file/show`),
   deleteResume: (id: number) => request<void>("DELETE", `/resumes/${id}`),
   getSettings: () => request<AppSettings>("GET", "/settings"),
   putSettings: (s: AppSettings) => request<AppSettings>("PUT", "/settings", s),

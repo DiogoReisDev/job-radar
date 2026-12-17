@@ -8,6 +8,8 @@ export type Category =
 export type AvoidCategory =
   | "infraestrutura" | "redes" | "suporte" | "devops_sre" | "servidores" | "ambientes_corporativos";
 export type TechLevel = "basico" | "intermediario" | "avancado";
+export type ResumeFocus =
+  | "software_geral" | "backend" | "fullstack" | "frontend" | "mobile" | "qa" | "rpa_automacao" | "dados";
 export type LangLevel = "basico" | "intermediario" | "avancado" | "fluente" | "nativo";
 
 export interface PersonalData {
@@ -57,9 +59,21 @@ export interface ResumeData {
   technologies: Technology[];
   languages: Language[];
   certifications: string[];
+  focus: ResumeFocus[];
+  doc_language: "pt" | "en";
 }
 export interface ResumeIn { name: string; data: ResumeData }
-export interface ResumeOut extends ResumeIn { id: number; is_primary: boolean; created_at: string; updated_at: string }
+/** Arquivo pronto para enviar, na pasta de dados do app. */
+export interface ResumeFile { name: string; path: string; size: number; added_at: string | null; missing: boolean }
+export interface ResumeOut extends ResumeIn {
+  id: number; is_primary: boolean; created_at: string; updated_at: string; file: ResumeFile | null;
+  inferred_focus: ResumeFocus[];
+}
+/** Currículo indicado para uma vaga (espelha intel/resume_pick.py). */
+export interface ResumePick {
+  resume_id: number; name: string; file_name: string; file_path: string; reasons: string[]; tie: boolean;
+  others: { resume_id: number; name: string }[];
+}
 /** POST /api/resumes/import: versão nova já gravada + o que conferir. */
 export interface ResumeImportOut { resume: ResumeOut; warnings: string[]; found: Record<string, number> }
 
@@ -137,7 +151,7 @@ export interface OpportunitySummary {
   activity_state: ActivityState; best_url: string; best_source_id: string; best_source_name: string;
   also_in: string[]; posted_at: string | null; first_found_at: string; is_test: boolean; reason: string | null;
   summary: { gains?: string[]; losses?: string[] }; attention: string[];
-  tracking_status: TrackingStatus; applied_at: string | null;
+  tracking_status: TrackingStatus; applied_at: string | null; resume?: ResumePick | null;
 }
 export interface RunOpportunities {
   main: OpportunitySummary[]; secondary: OpportunitySummary[]; discarded: OpportunitySummary[];
@@ -161,7 +175,7 @@ export interface OpportunityDetail {
   sources: { source_id: string; name: string; url: string; first_seen_at: string; last_seen_at: string }[];
   best_source_id: string; state: string | null; category: string | null;
   sections: { responsibilities: string; requirements: string; differentials: string };
-  tracking: Tracking; status_history: StatusChange[]; blocked_future: boolean;
+  tracking: Tracking; status_history: StatusChange[]; blocked_future: boolean; resume?: ResumePick | null;
 }
 
 // ---------- candidaturas (espelha engine/src/job_radar/tracking/models.py) ----------
@@ -198,7 +212,7 @@ export interface HistoryPage { items: HistoryRow[]; total: number; limit: number
 
 export const emptyResumeData = (): ResumeData => ({
   summary: "", experiences: [], education: [], projects: [], skills: [], technologies: [], languages: [],
-  certifications: [],
+  certifications: [], focus: [], doc_language: "pt",
 });
 
 // ---------------------------------------------------------------- modo assistido (espelha api/assisted.py)
@@ -230,6 +244,7 @@ export interface CapturePreview {
   known: { opportunity_id: number; status: string; reason: string; score: number | null } | null;
   rejected: string | null; ignored: string | null; source: string | null;
   seniority: string | null; contract: string | null; modality: string | null; city: string | null;
+  resume?: ResumePick | null;
 }
 export interface CaptureState {
   active: boolean; version: number; link: string | null;
